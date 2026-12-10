@@ -65,10 +65,16 @@
         <button id="update-action" class="text" hidden></button>
       </div>
       <progress id="update-progress" max="100" hidden></progress>
+      <button id="update-notes-toggle" class="text" data-i18n="update.whats_new" hidden></button>
+      <p id="update-notes" class="hint notes" hidden></p>
       <label class="row check">
         <input type="checkbox" id="auto-update">
         <span data-i18n="settings.updates.auto.label"></span>
       </label>
+      <div class="row">
+        <label for="update-channel" data-i18n="settings.updates.channel.label"></label>
+        <select id="update-channel"></select>
+      </div>
 
       <h3 data-i18n="settings.section.privacy"></h3>
       <label class="row check">

@@ -8,6 +8,7 @@ export const api = {
   setGlobalHotkey: (action, accelerator) => invoke('set_global_hotkey', { action, accelerator }),
   setAutostart: (enabled) => invoke('set_autostart', { enabled }),
   setAutoUpdate: (enabled) => invoke('set_auto_update', { enabled }),
+  setUpdateChannel: (channel) => invoke('set_update_channel', { channel }),
   setStatistics: (enabled) => invoke('set_statistics', { enabled }),
   openLink: (kind, language) => invoke('open_link', { kind, language }),
   copyDetails: (language) => invoke('copy_details', { language }),

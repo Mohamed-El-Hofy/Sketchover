@@ -7,11 +7,13 @@ All notable changes to Sketchover. The release workflow takes the notes for each
 ### Added
 
 - **Settings in the ProAnima order.** General (language, start with the system, the tour), Keyboard shortcuts, Updates, Privacy, Advanced and About, in the same order and with the same names as in every ProAnima app. `Ctrl+,` (`⌘,` on macOS) opens and closes Settings; the key can be changed like any other.
+- **Update channel.** Settings, Updates, lets you choose Stable or Beta; About shows the channel when it is Beta. A found update has a What is new button with its release notes, and it is installed only when you press Update.
 - **Reset settings** under Advanced brings every setting back to its default. Your statistics answer, the install ID and the finished tour stay.
 - **About** shows the app icon, Sketchover by ProAnima, the version, the copyright line, the product website in your language, What is new (the release notes) and Copy details, which puts the version, the system and the language on the clipboard for a support message.
 
 ### Changed
 
+- An empty button no longer shows next to the update status while a check is running.
 - The update setting now reads "Check for updates automatically" and is stored under the shared key `updates.auto`; your choice is kept. About no longer shows a personal name or an email address, and the installer names the publisher "ProAnima Studio".
 - **Languages follow the ProAnima set.** The language menu lists the same 11 languages in the same order as every ProAnima product, with Portuguese shown as Português (Brasil) and Chinese as 简体中文. The system language is picked by its full tag first (pt-PT and zh-TW find their language too), then English. A language you chose before is kept. Shared phrases such as the consent question now come word for word from ProAnima Brand, so a few German, Spanish, French, Portuguese, Chinese, Japanese and Korean update phrases read slightly differently.
 

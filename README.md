@@ -36,7 +36,7 @@ Sketchover puts a transparent canvas over every window. Press one hotkey on a Zo
 - **Always ready, never in the way**: starts with your system and waits in the tray; a global hotkey (`` Alt+` ``, configurable) opens it on the monitor under your cursor.
 - **Small and private**: a ~3 MB installer, no account; only an anonymous update check leaves your computer, plus anonymous usage statistics if you agree to them.
 - **11 languages**, the ProAnima set: Русский, English, Deutsch, Français, Español, Português (Brasil), 简体中文, 日本語, 한국어, हिन्दी, العربية. The system language by default, English when the system language is not in the set.
-- **Updates itself**, signed releases.
+- **Updates itself**, signed releases, from the stable channel or, if you choose it in Settings, the beta channel.
 
 ## Download
 
@@ -101,7 +101,7 @@ If you are looking for an **Epic Pen, ZoomIt, gInk, ppInk or Presentify alternat
 
 **Does it work with Zoom, Google Meet, Teams, Discord, Slack huddles?** Yes — Sketchover draws over the screen itself, so it works with any app that shares your screen.
 
-**Does it collect data?** No account, and nothing about what you draw. Sketchover checks for updates (sending the version, the system and a random install ID). Usage statistics go to ProAnima Hub only if you say yes: on the first start Sketchover asks once, with two equal answers, "Send statistics" or "Do not send", and nothing is sent until you answer. With your yes it sends a launch and a heartbeat every 5 minutes while it runs, with the random install ID, the app version, the OS and the architecture. Nothing else. You can change the answer in Settings, "Privacy"; turning statistics off also gives the install a new random ID.
+**Does it collect data?** No account, and nothing about what you draw. Sketchover checks for updates (sending the version, the system, the update channel and a random install ID). Usage statistics go to ProAnima Hub only if you say yes: on the first start Sketchover asks once, with two equal answers, "Send statistics" or "Do not send", and nothing is sent until you answer. With your yes it sends a launch and a heartbeat every 5 minutes while it runs, with the random install ID, the app version, the OS and the architecture. Nothing else. You can change the answer in Settings, "Privacy"; turning statistics off also gives the install a new random ID.
 
 **How do I keep a drawing?** `Ctrl+S` saves a regular PNG — it opens in any image viewer — with the canvas embedded, so `Ctrl+O` brings it back fully editable. Or `Ctrl+Shift+C` and paste it straight into the chat.
 

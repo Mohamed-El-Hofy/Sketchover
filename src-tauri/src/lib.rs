@@ -151,6 +151,16 @@ fn set_auto_update(store: State<Store>, enabled: bool) {
     store.update(|s| s.updates_auto = enabled);
 }
 
+/// Канал обновлений: `stable` или `beta`.
+#[tauri::command]
+fn set_update_channel(store: State<Store>, channel: String) -> Result<(), String> {
+    if !settings::CHANNELS.contains(&channel.as_str()) {
+        return Err("invalid".into());
+    }
+    store.update(|s| s.updates_channel = channel);
+    Ok(())
+}
+
 /// Ссылка «О программе» по виду (`site`, `changes`) на языке интерфейса.
 #[tauri::command]
 fn open_link(app: AppHandle, kind: String, language: String) -> Result<(), String> {
@@ -339,6 +349,7 @@ pub fn run() {
             set_global_hotkey,
             set_autostart,
             set_auto_update,
+            set_update_channel,
             open_link,
             copy_details,
             reset_settings,

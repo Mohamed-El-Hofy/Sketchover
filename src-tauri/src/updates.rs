@@ -1,10 +1,11 @@
 //! Обновления через ProAnima Hub (Tauri updater; запасной адрес — GitHub Releases).
-//! Подпись каждого файла проверяется ключом из `tauri.conf.json`.
+//! Подпись каждого файла проверяется ключом из `tauri.conf.json`. Канал (`updates.channel`,
+//! `stable` или `beta`) уходит в хаб параметром `channel` (ProAnima Brand, `upd-hub`).
 
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, State, Url};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::settings::Store;
@@ -29,16 +30,31 @@ fn text(e: impl ToString) -> String {
     e.to_string()
 }
 
+const HUB: &str =
+    "https://hub.proanima.net/v1/sketchover/update/{{target}}/{{arch}}/{{current_version}}";
+/// В релизах GitHub только стабильные версии: запасной адрес годится для обоих каналов.
+const GITHUB: &str = "https://github.com/ProAnima/Sketchover/releases/latest/download/latest.json";
+
+/// Адреса проверки для канала; `{{…}}` подставляет плагин обновлений.
+fn endpoints(channel: &str) -> Vec<Url> {
+    [format!("{HUB}?channel={channel}"), GITHUB.into()]
+        .iter()
+        .filter_map(|u| Url::parse(u).ok())
+        .collect()
+}
+
 #[tauri::command]
 pub async fn check_update(
     app: AppHandle,
     store: State<'_, Store>,
     pending: State<'_, Pending>,
 ) -> Result<Option<Found>, String> {
-    let install_id = store.get().install_id;
+    let settings = store.get();
     let update = app
         .updater_builder()
-        .header("X-Install-Id", install_id)
+        .endpoints(endpoints(&settings.updates_channel))
+        .map_err(text)?
+        .header("X-Install-Id", settings.install_id)
         .map_err(text)?
         .build()
         .map_err(text)?
@@ -76,4 +92,22 @@ pub async fn install_update(app: AppHandle, pending: State<'_, Pending>) -> Resu
         .await
         .map_err(text)?;
     app.restart()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_channel_goes_to_the_hub() {
+        let urls = endpoints("beta");
+        assert_eq!(urls.len(), 2, "хаб и запасной GitHub");
+        assert_eq!(urls[0].host_str(), Some("hub.proanima.net"));
+        assert_eq!(urls[0].query(), Some("channel=beta"));
+        assert!(
+            urls[0].path().contains("%7B%7Bcurrent_version%7D%7D"),
+            "подстановку делает плагин"
+        );
+        assert_eq!(urls[1].host_str(), Some("github.com"));
+    }
 }
