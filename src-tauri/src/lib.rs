@@ -18,7 +18,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
-use settings::{Store, LANGS};
+use settings::Store;
 
 /// Аргумент автозапуска вместе с системой: тогда стартуем тихо в трее.
 /// Запуск вручную (меню «Пуск», ярлык, Launchpad) сразу открывает холст — иначе после
@@ -38,7 +38,8 @@ struct GlobalKey {
 struct AppInfo {
     version: String,
     os: &'static str,
-    lang: Option<String>,
+    /// `system` или код языка из набора бренда.
+    language: String,
     /// Главный глобальный хоткей — его показывают памятка, обучение и подсказки.
     hotkey: String,
     hotkey_ok: bool,
@@ -74,7 +75,7 @@ fn get_settings(app: AppHandle, store: State<Store>, hotkeys: State<hotkey::Hotk
     AppInfo {
         version: app.package_info().version.to_string(),
         os: std::env::consts::OS,
-        lang: s.lang,
+        language: s.language,
         hotkey,
         hotkey_ok,
         globals,
@@ -98,13 +99,13 @@ fn get_settings(app: AppHandle, store: State<Store>, hotkeys: State<hotkey::Hotk
 fn set_language(
     store: State<Store>,
     tray: State<tray::Tray>,
-    lang: Option<String>,
+    language: String,
     labels: tray::Labels,
 ) -> Result<(), String> {
-    if lang.as_deref().is_some_and(|l| !LANGS.contains(&l)) {
+    if !settings::valid_language(&language) {
         return Err("invalid".into());
     }
-    store.update(|s| s.lang = lang);
+    store.update(|s| s.language = language);
     tray.set_labels(&labels);
     Ok(())
 }

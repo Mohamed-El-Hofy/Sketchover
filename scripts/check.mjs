@@ -1,10 +1,12 @@
 // Проверки интерфейса без сборщика и зависимостей (npm run check):
 // синтаксис каждого модуля, что каждый импорт ссылается на существующий экспорт,
-// и что все словари локализации содержат одни и те же ключи.
+// что все словари локализации содержат одни и те же ключи, по словарю на каждый язык набора бренда
+// и ни одной общей строки бренда (они берутся из src/brand/l10n как есть).
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const SRC = 'src';
 const errors = [];
@@ -70,9 +72,20 @@ for (const file of files) {
 // 3. Локализация: у всех словарей те же ключи, что у русского.
 const keysOf = (lang) => new Set([...readFileSync(join(SRC, 'i18n', `${lang}.js`), 'utf8').matchAll(/^ {2}'([\w.]+)':/gm)].map((m) => m[1]));
 const reference = keysOf('ru');
-for (const name of readdirSync(join(SRC, 'i18n'))) {
-  const lang = name.replace(/\.js$/, '');
-  if (lang === 'index' || lang === 'ru') continue;
+const { LANGUAGES } = await import(pathToFileURL(join(SRC, 'brand', 'pa-lang.js')).href);
+const dicts = readdirSync(join(SRC, 'i18n')).map((name) => name.replace(/\.js$/, '')).filter((lang) => lang !== 'index');
+const absent = LANGUAGES.filter((lang) => !dicts.includes(lang));
+const foreign = dicts.filter((lang) => !LANGUAGES.includes(lang));
+if (absent.length) errors.push(`i18n: нет словарей ${absent.join(', ')}`);
+if (foreign.length) errors.push(`i18n: словари вне набора бренда ${foreign.join(', ')}`);
+for (const lang of LANGUAGES) {
+  if (!existsSync(join(SRC, 'brand', 'l10n', `${lang}.js`))) errors.push(`brand/l10n: нет общих строк ${lang} — node scripts/brand-assets.mjs`);
+}
+const common = new Set(Object.keys((await import(pathToFileURL(join(SRC, 'brand', 'l10n', 'en.js')).href)).default));
+const redefined = [...reference].filter((k) => common.has(k));
+if (redefined.length) errors.push(`i18n: общие строки бренда переписаны в словарях продукта: ${redefined.join(', ')}`);
+for (const lang of dicts) {
+  if (lang === 'ru') continue;
   const keys = keysOf(lang);
   const missing = [...reference].filter((k) => !keys.has(k));
   const extra = [...keys].filter((k) => !reference.has(k));

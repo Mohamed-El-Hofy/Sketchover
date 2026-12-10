@@ -1,6 +1,6 @@
 // Раскрываемая панель: язык, клавиши (keys-settings, globals-settings), автозапуск, обновления,
 // конфиденциальность, «О программе».
-import { LANGS, lang, setLang, isRtl, t, translatePage } from '../i18n/index.js';
+import { LANGS, setLang, isRtl, t, translatePage } from '../i18n/index.js';
 import { api } from './api.js';
 
 const $ = (s) => document.querySelector(s);
@@ -22,20 +22,20 @@ function applyLanguage() {
   $('#version').textContent = t('about.version', { version: info.version });
   setStatus(status.key, status.params);
   onRelabel();
-  api.setLanguage(info.lang, { show: t('tray.show'), quit: t('tray.quit') });
+  api.setLanguage(info.language, { show: t('tray.show'), quit: t('tray.quit') });
 }
 
 function buildLanguageList() {
   const select = $('#lang');
   const system = document.createElement('option');
-  system.value = '';
-  system.dataset.i18n = 'settings.system';
+  system.value = 'system';
+  system.dataset.i18n = 'settings.language.system';
   select.append(system);
-  for (const [code, { name }] of Object.entries(LANGS)) select.append(new Option(name, code));
-  select.value = info.lang ?? '';
+  for (const { code, name } of LANGS) select.append(new Option(name, code));
+  select.value = info.language;
   select.addEventListener('change', () => {
-    info.lang = select.value || null;
-    setLang(info.lang);
+    info.language = select.value;
+    setLang(info.language);
     applyLanguage();
   });
 }
@@ -123,7 +123,7 @@ export function initSettings(appInfo, { relabel, tour }) {
   info = appInfo;
   onRelabel = relabel;
   $('#tour-again').addEventListener('click', () => { setOpen(false); tour(); });
-  setLang(info.lang);
+  setLang(info.language);
   buildLanguageList();
 
   $('#autostart').checked = info.autostart;

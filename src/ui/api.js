@@ -4,7 +4,7 @@ const { listen } = window.__TAURI__.event;
 
 export const api = {
   getSettings: () => invoke('get_settings'),
-  setLanguage: (lang, labels) => invoke('set_language', { lang, labels }),
+  setLanguage: (language, labels) => invoke('set_language', { language, labels }),
   setGlobalHotkey: (action, accelerator) => invoke('set_global_hotkey', { action, accelerator }),
   setAutostart: (enabled) => invoke('set_autostart', { enabled }),
   setAutoUpdate: (enabled) => invoke('set_auto_update', { enabled }),

@@ -15,10 +15,26 @@ use crate::keys::Modifier;
 pub const DEFAULT_HOTKEY: &str = "Alt+Backquote";
 /// Прежнее значение по умолчанию — переводим на новое, пользователь его не выбирал.
 const LEGACY_HOTKEY: &str = "CommandOrControl+Alt+D";
-/// Языки интерфейса — те же, что в `src/i18n`.
+/// Языки интерфейса — набор ProAnima Brand (`standard.languages`), коды BCP 47, как в `src/i18n`.
 pub const LANGS: [&str; 11] = [
-    "ru", "en", "de", "es", "fr", "pt", "zh", "ja", "ko", "ar", "hi",
+    "ru", "en", "de", "fr", "es", "pt-BR", "zh-Hans", "ja", "ko", "hi", "ar",
 ];
+/// Настройка языка: `system` — язык системы (ProAnima Brand, `l10n-choice`).
+pub const SYSTEM_LANGUAGE: &str = "system";
+
+/// Допустимое значение настройки `language`.
+pub fn valid_language(language: &str) -> bool {
+    language == SYSTEM_LANGUAGE || LANGS.contains(&language)
+}
+
+/// Выбор из прежнего поля `lang` (до 0.6): коды `pt` и `zh` стали `pt-BR` и `zh-Hans`.
+fn migrate_lang(old: &str) -> &str {
+    match old {
+        "pt" => "pt-BR",
+        "zh" => "zh-Hans",
+        other => other,
+    }
+}
 /// Переназначенных клавиш холста не больше — действий в интерфейсе меньше.
 const MAX_KEYS: usize = 64;
 /// Сочетаний у одного действия не больше.
@@ -60,7 +76,10 @@ pub fn valid_keys(keys: &BTreeMap<String, String>) -> bool {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
-    /// `None` — язык системы.
+    /// `system` или код из `LANGS`. Ключ общий для продуктов студии (ProAnima Brand, `set-keys`).
+    pub language: String,
+    /// Прежнее поле выбора языка (до 0.6, `None` — язык системы) — только читаем, чтобы перенести.
+    #[serde(skip_serializing)]
     pub lang: Option<String>,
     /// Главный глобальный хоткей: показать холст / переключить режим.
     pub hotkey: String,
@@ -101,6 +120,7 @@ fn already_onboarded() -> bool {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            language: SYSTEM_LANGUAGE.into(),
             lang: None,
             hotkey: DEFAULT_HOTKEY.into(),
             hotkey_mode: String::new(),
@@ -122,8 +142,13 @@ impl Default for Settings {
 impl Settings {
     /// Битые или чужие значения заменяем значениями по умолчанию, а не падаем.
     pub(crate) fn sanitize(mut self) -> Self {
-        if self.lang.as_deref().is_some_and(|l| !LANGS.contains(&l)) {
-            self.lang = None;
+        if let Some(old) = self.lang.take() {
+            if self.language == SYSTEM_LANGUAGE {
+                self.language = migrate_lang(&old).into();
+            }
+        }
+        if !valid_language(&self.language) {
+            self.language = SYSTEM_LANGUAGE.into();
         }
         if self.hotkey.trim().is_empty() || self.hotkey == LEGACY_HOTKEY {
             self.hotkey = DEFAULT_HOTKEY.into();
@@ -237,9 +262,9 @@ mod tests {
 
     #[test]
     fn missing_or_broken_values_get_defaults() {
-        let s: Settings = serde_json::from_str(r#"{"lang":"xx","hotkey":"  "}"#).unwrap();
+        let s: Settings = serde_json::from_str(r#"{"language":"xx","hotkey":"  "}"#).unwrap();
         let s = s.sanitize();
-        assert_eq!(s.lang, None);
+        assert_eq!(s.language, SYSTEM_LANGUAGE);
         assert_eq!(s.hotkey, DEFAULT_HOTKEY);
         assert!(uuid::Uuid::parse_str(&s.install_id).is_ok());
         assert!(s.auto_update);
@@ -249,6 +274,22 @@ mod tests {
         assert_eq!(s.tap_key, Modifier::TAP_DEFAULT.name());
         assert_eq!(s.hold_key, "alt");
         assert!(s.hotkey_mode.is_empty() && s.hotkey_hide.is_empty());
+    }
+
+    #[test]
+    fn old_language_choice_is_migrated() {
+        assert_eq!(load(r#"{"lang":"pt"}"#).language, "pt-BR");
+        assert_eq!(load(r#"{"lang":"zh"}"#).language, "zh-Hans");
+        assert_eq!(load(r#"{"lang":"de"}"#).language, "de");
+        assert_eq!(load(r#"{"lang":null}"#).language, SYSTEM_LANGUAGE);
+        assert_eq!(load(r#"{"lang":"xx"}"#).language, SYSTEM_LANGUAGE);
+        assert_eq!(load(r#"{}"#).language, SYSTEM_LANGUAGE);
+        let migrated = load(r#"{"lang":"zh"}"#);
+        let saved = serde_json::to_string(&migrated).unwrap();
+        assert!(!saved.contains(r#""lang""#), "старое поле не пишется");
+        assert_eq!(load(&saved), migrated, "после переноса файл стабилен");
+        assert!(valid_language("ar") && valid_language("system"));
+        assert!(!valid_language("pt") && !valid_language("zh"));
     }
 
     #[test]
