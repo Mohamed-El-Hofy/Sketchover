@@ -42,8 +42,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 xcap = "0.9"
 
 [target.'cfg(windows)'.dependencies]
-# Состояние Ctrl вне фокуса окна (GetAsyncKeyState).
-windows-sys = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse"] }
+# Состояние Ctrl вне фокуса окна (GetAsyncKeyState); тема панели задач для знака в трее (реестр).
+windows-sys = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry"] }
 
 [profile.release]
 opt-level = "s"

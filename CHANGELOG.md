@@ -14,6 +14,7 @@ All notable changes to Sketchover. The release workflow takes the notes for each
 
 ### Changed
 
+- **Tray icon in the ProAnima style.** The tray shows the one-colour Sketchover mark instead of the colour app icon: light on a dark Windows taskbar and dark on a light one (it follows a theme change), a template image in the macOS menu bar that the system tints, and the light mark on Linux.
 - An empty button no longer shows next to the update status while a check is running.
 - The update setting now reads "Check for updates automatically" and is stored under the shared key `updates.auto`; your choice is kept. About no longer shows a personal name or an email address, and the installer names the publisher "ProAnima Studio".
 - **Languages follow the ProAnima set.** The language menu lists the same 11 languages in the same order as every ProAnima product, with Portuguese shown as Português (Brasil) and Chinese as 简体中文. The system language is picked by its full tag first (pt-PT and zh-TW find their language too), then English. A language you chose before is kept. Shared phrases such as the consent question now come word for word from ProAnima Brand, so a few German, Spanish, French, Portuguese, Chinese, Japanese and Korean update phrases read slightly differently.
