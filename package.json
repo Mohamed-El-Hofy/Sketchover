@@ -20,7 +20,7 @@
     "url": "https://github.com/ProAnima/Sketchover.git"
   },
   "license": "Apache-2.0",
-  "author": "ProAnima Studio (Ian Panaev)",
+  "author": "ProAnima Studio",
   "private": true,
   "type": "module",
   "scripts": {

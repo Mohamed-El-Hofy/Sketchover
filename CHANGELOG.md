@@ -4,8 +4,15 @@ All notable changes to Sketchover. The release workflow takes the notes for each
 
 ## [Unreleased]
 
+### Added
+
+- **Settings in the ProAnima order.** General (language, start with the system, the tour), Keyboard shortcuts, Updates, Privacy, Advanced and About, in the same order and with the same names as in every ProAnima app. `Ctrl+,` (`⌘,` on macOS) opens and closes Settings; the key can be changed like any other.
+- **Reset settings** under Advanced brings every setting back to its default. Your statistics answer, the install ID and the finished tour stay.
+- **About** shows the app icon, Sketchover by ProAnima, the version, the copyright line, the product website in your language, What is new (the release notes) and Copy details, which puts the version, the system and the language on the clipboard for a support message.
+
 ### Changed
 
+- The update setting now reads "Check for updates automatically" and is stored under the shared key `updates.auto`; your choice is kept. About no longer shows a personal name or an email address, and the installer names the publisher "ProAnima Studio".
 - **Languages follow the ProAnima set.** The language menu lists the same 11 languages in the same order as every ProAnima product, with Portuguese shown as Português (Brasil) and Chinese as 简体中文. The system language is picked by its full tag first (pt-PT and zh-TW find their language too), then English. A language you chose before is kept. Shared phrases such as the consent question now come word for word from ProAnima Brand, so a few German, Spanish, French, Portuguese, Chinese, Japanese and Korean update phrases read slightly differently.
 
 - **Statistics only with your consent.** Sketchover sends no usage statistics until you answer one question, asked once as the last step of the first start (and once on installs set up before, where the old default no longer counts as a yes): "Send statistics" or "Do not send", side by side. If you had turned statistics off before, that answer is kept. The switch moved from Updates to a new "Privacy" block in Settings, which also says what update checks send; it takes effect at once, and turning it off gives the install a new random ID.

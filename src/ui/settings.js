@@ -1,7 +1,10 @@
-// Раскрываемая панель: язык, клавиши (keys-settings, globals-settings), автозапуск, обновления,
-// конфиденциальность, «О программе».
+// Раскрываемая панель настроек в порядке разделов бренда (set-order): общие (язык, автозапуск,
+// обучение), горячие клавиши (keys-settings, globals-settings), обновления, конфиденциальность,
+// дополнительно, «О программе» (about.js). Изменения действуют сразу, без «Сохранить».
 import { LANGS, setLang, isRtl, t, translatePage } from '../i18n/index.js';
 import { api } from './api.js';
+import { initAbout, relabelAbout } from './about.js';
+import { showToast } from './toast.js';
 
 const $ = (s) => document.querySelector(s);
 const panel = $('#settings');
@@ -19,7 +22,7 @@ let found = null; // найденное обновление
 function applyLanguage() {
   translatePage();
   panel.dir = isRtl() ? 'rtl' : 'ltr';
-  $('#version').textContent = t('about.version', { version: info.version });
+  relabelAbout();
   setStatus(status.key, status.params);
   onRelabel();
   api.setLanguage(info.language, { show: t('tray.show'), quit: t('tray.quit') });
@@ -61,7 +64,7 @@ async function checkUpdate() {
     found = await api.checkUpdate();
   } catch {
     setStatus('update.failed');
-    setAction('update.check', checkUpdate);
+    setAction('settings.updates.check', checkUpdate);
     return;
   }
   toggle.classList.toggle('has-update', Boolean(found));
@@ -69,8 +72,8 @@ async function checkUpdate() {
     setStatus('update.available', { version: found.version });
     setAction('update.install', installUpdate);
   } else {
-    setStatus('update.current');
-    setAction('update.check', checkUpdate);
+    setStatus('settings.updates.current');
+    setAction('settings.updates.check', checkUpdate);
   }
 }
 
@@ -83,7 +86,7 @@ async function installUpdate() {
   } catch {
     updateProgress.hidden = true;
     setStatus('update.failed');
-    setAction('update.check', checkUpdate);
+    setAction('settings.updates.check', checkUpdate);
   }
 }
 
@@ -118,6 +121,8 @@ function setOpen(open) {
   if (open && !status.key) checkUpdate();
 }
 export const isSettingsOpen = () => !panel.hidden;
+/** Ctrl+, (Cmd+, на macOS) — открыть или свернуть настройки (set-shortcut). */
+export const toggleSettings = () => setOpen(panel.hidden);
 
 export function initSettings(appInfo, { relabel, tour }) {
   info = appInfo;
@@ -130,11 +135,16 @@ export function initSettings(appInfo, { relabel, tour }) {
   $('#autostart').addEventListener('change', (e) => {
     api.setAutostart(e.target.checked).catch(() => { e.target.checked = !e.target.checked; });
   });
-  $('#auto-update').checked = info.autoUpdate;
+  $('#auto-update').checked = info.updatesAuto;
   $('#auto-update').addEventListener('change', (e) => api.setAutoUpdate(e.target.checked));
   showStatistics(info.statisticsEnabled);
   $('#statistics').addEventListener('change', (e) => setStatistics(e.target.checked));
+  // Данные и ответы человека остаются (Settings::reset); интерфейс перечитывает настройки заново.
+  $('#reset-settings').addEventListener('click', () => {
+    api.resetSettings().then(() => location.reload(), (e) => showToast(String(e)));
+  });
   $('#quit').addEventListener('click', () => api.quit());
+  initAbout(info);
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
   // Клавиши внутри панели не должны переключать инструменты; Esc сворачивает панель.
@@ -144,5 +154,5 @@ export function initSettings(appInfo, { relabel, tour }) {
   });
 
   applyLanguage();
-  if (info.autoUpdate) checkUpdate();
+  if (info.updatesAuto) checkUpdate();
 }

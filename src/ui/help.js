@@ -59,6 +59,7 @@ export function renderHelp() {
   aside.append(row(firstKey('copy'), t('help.copy')));
   aside.append(row(pair('save', 'open'), t('help.save')));
   aside.append(row(pair('delete', 'clear'), t('help.delete')));
+  aside.append(row(firstKey('settings'), t('toolbar.settings')));
 }
 
 function setOpen(open) {

@@ -8,6 +8,8 @@ import { formatCombo, formatModifier } from './keys.js';
 const GENERAL = [
   { id: 'pass', label: 'toolbar.mode', keys: ['Escape'] },
   { id: 'help', label: 'toolbar.help', keys: ['F1'] },
+  // Ctrl+, / Cmd+, — настройки, как во всех продуктах ProAnima (set-shortcut).
+  { id: 'settings', label: 'toolbar.settings', keys: ['Mod+Comma'] },
   { id: 'shot', label: 'toolbar.shot', keys: ['KeyS'] },
   { id: 'fade', label: 'toolbar.fade', keys: ['KeyF'] },
   // Как в ZoomIt: W — белая доска, K — тёмная (blacKboard).

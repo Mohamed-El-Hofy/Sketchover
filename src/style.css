@@ -93,10 +93,12 @@ body.mode-pass #mode:hover { background: color-mix(in srgb, var(--pa-success) 86
 #settings progress { width: 100%; height: 6px; accent-color: var(--pa-accent); }
 #settings .error { margin: 0; color: var(--pa-warning); font-size: 12px; }
 #settings .hint { margin: 0; font-size: 12px; color: var(--pa-muted); }
-#settings .about { display: grid; grid-template-columns: auto 1fr; gap: var(--pa-space-1) var(--pa-space-3); margin: 0; }
-#settings .about dt { color: var(--pa-muted); }
-#settings .about dd { margin: 0; }
-#settings .selectable { user-select: text; }
+#settings .about { display: flex; align-items: center; gap: var(--pa-space-3); }
+#settings .about img { flex: none; border-radius: var(--pa-radius-md); }
+#settings .about-name { font: 600 15px/1.3 var(--pa-font-display); }
+#settings .about-by { font: 400 12px/1 var(--pa-font-body); color: var(--pa-muted); }
+#settings .about-links { display: flex; flex-wrap: wrap; gap: 0 var(--pa-space-1); margin-inline-start: calc(-1 * var(--pa-space-2)); }
+#settings > button.text { align-self: flex-start; }
 #keys summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; list-style: none; border-radius: var(--pa-radius-sm); }
 #keys summary::-webkit-details-marker { display: none; }
 /* Стрелка — видно, что раздел раскрывается. */

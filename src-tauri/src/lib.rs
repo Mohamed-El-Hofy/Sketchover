@@ -2,6 +2,7 @@
 //! анонимная статистика.
 //! О рисовании здесь ничего не знают — это целиком интерфейс в `src/`.
 
+mod about;
 mod capture;
 mod files;
 mod hotkey;
@@ -18,7 +19,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
-use settings::Store;
+use settings::{Store, LANGS};
 
 /// Аргумент автозапуска вместе с системой: тогда стартуем тихо в трее.
 /// Запуск вручную (меню «Пуск», ярлык, Launchpad) сразу открывает холст — иначе после
@@ -37,6 +38,8 @@ struct GlobalKey {
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
     version: String,
+    /// Строка копирайта из `tauri.conf.json` (`name.copyright` бренда) — для «О программе».
+    copyright: String,
     os: &'static str,
     /// `system` или код языка из набора бренда.
     language: String,
@@ -46,7 +49,8 @@ struct AppInfo {
     /// Все глобальные хоткеи по действиям: `show`, `mode`, `hide`.
     globals: BTreeMap<&'static str, GlobalKey>,
     autostart: bool,
-    auto_update: bool,
+    updates_auto: bool,
+    updates_channel: String,
     statistics_enabled: bool,
     /// Ответил ли человек на вопрос о статистике: нет — интерфейс спросит.
     statistics_asked: bool,
@@ -74,13 +78,15 @@ fn get_settings(app: AppHandle, store: State<Store>, hotkeys: State<hotkey::Hotk
     let (hotkey, hotkey_ok) = hotkeys.status(hotkey::Action::Show);
     AppInfo {
         version: app.package_info().version.to_string(),
+        copyright: app.config().bundle.copyright.clone().unwrap_or_default(),
         os: std::env::consts::OS,
         language: s.language,
         hotkey,
         hotkey_ok,
         globals,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
-        auto_update: s.auto_update,
+        updates_auto: s.updates_auto,
+        updates_channel: s.updates_channel,
         statistics_enabled: s.statistics_enabled,
         statistics_asked: s.statistics_asked,
         keys: s.keys,
@@ -142,7 +148,49 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
 
 #[tauri::command]
 fn set_auto_update(store: State<Store>, enabled: bool) {
-    store.update(|s| s.auto_update = enabled);
+    store.update(|s| s.updates_auto = enabled);
+}
+
+/// Ссылка «О программе» по виду (`site`, `changes`) на языке интерфейса.
+#[tauri::command]
+fn open_link(app: AppHandle, kind: String, language: String) -> Result<(), String> {
+    if !LANGS.contains(&language.as_str()) {
+        return Err("invalid".into());
+    }
+    let url = about::link(&kind, &language).ok_or("invalid")?;
+    about::open(&app, &url)
+}
+
+/// «Скопировать сведения»: версия, канал, система и язык интерфейса — в буфер обмена.
+#[tauri::command]
+fn copy_details(app: AppHandle, store: State<Store>, language: String) -> Result<(), String> {
+    if !LANGS.contains(&language.as_str()) {
+        return Err("invalid".into());
+    }
+    let version = app.package_info().version.to_string();
+    let text = about::details(&version, &store.get().updates_channel, &language);
+    about::copy(&app, text)
+}
+
+/// «Сбросить настройки»: значения по умолчанию, данные и ответы человека остаются
+/// (`Settings::reset`). Глобальные хоткеи и клавиши удержания встают сразу; интерфейс
+/// после этого перечитывает настройки.
+#[tauri::command]
+fn reset_settings(app: AppHandle, store: State<Store>, clicks: State<overlay::ClickThrough>) {
+    let fresh = store.get().reset();
+    // Сначала необязательные: на них может стоять сочетание главного по умолчанию.
+    for (action, accelerator) in [
+        (hotkey::Action::Mode, &fresh.hotkey_mode),
+        (hotkey::Action::Hide, &fresh.hotkey_hide),
+        (hotkey::Action::Show, &fresh.hotkey),
+    ] {
+        if let Err(code) = hotkey::set(&app, action, accelerator) {
+            eprintln!("Сброс: хоткей {} не встал ({code})", action.name());
+        }
+    }
+    clicks.set_hold(keys::Modifier::HOLD_DEFAULT);
+    clicks.set_tap(keys::Modifier::TAP_DEFAULT);
+    store.update(|s| *s = fresh);
 }
 
 /// Ответ на вопрос о статистике и выключатель в настройках — действует сразу.
@@ -250,6 +298,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(overlay::ClickThrough::default())
         .manage(hotkey::Hotkeys::default())
         .manage(updates::Pending::default())
@@ -290,6 +339,9 @@ pub fn run() {
             set_global_hotkey,
             set_autostart,
             set_auto_update,
+            open_link,
+            copy_details,
+            reset_settings,
             set_statistics,
             set_keys,
             set_tap_key,

@@ -64,7 +64,7 @@ On the first launch a short tour highlights the toolbar step by step and explain
 | Action | Keys |
 |---|---|
 | Show the canvas / drawing ⇄ click-through | `` Alt+` `` (global, configurable) |
-| Drawing ⇄ click-through, show / hide the canvas | optional global hotkeys — set them in Settings → **Keys** |
+| Drawing ⇄ click-through, show / hide the canvas | optional global hotkeys — set them in Settings → **Keyboard shortcuts** |
 | Mouse to the windows below while held | hold `Alt` (`⌥` on macOS; Windows and macOS; the key is chosen in Settings) |
 | Click-through on / off | double-tap `Alt` on Windows, `⌘` on macOS (the key is chosen in Settings); `Esc`, the mode button or the global hotkey |
 | Tools | `1` select, `2` brush, `M` highlighter, `3` line, `4` arrow, `5` rectangle, `6` ellipse, `7` text block, `8` text, `9` laser, `0` eraser |
@@ -79,14 +79,15 @@ On the first launch a short tour highlights the toolbar step by step and explain
 | Delete selected / clear all | `Delete` / `Shift+Delete` (`Ctrl+Z` brings it back) |
 | Edit a text block | double-click it with any tool |
 
-These are the defaults; every one of them can be changed in Settings (⚙) → **Keys**, and Sketchover remembers your choice:
+These are the defaults; every one of them can be changed in Settings (⚙) → **Keyboard shortcuts**, and Sketchover remembers your choice:
 
 - **Global hotkeys** work in any app: *Show the canvas / switch mode* (`` Alt+` ``), plus two optional ones without a key by default — *Drawing ⇄ click-through* and *Show / hide the canvas*. They need a modifier and at most three keys. If another program already holds a combination, Sketchover keeps it, marks it in orange and keeps working.
 - **Hold and double tap**: the key you hold to use the windows below, and the key you double-tap to switch click-through — `Alt`, `Ctrl`, `Shift`, `⌘` (macOS) or off. On macOS the double tap is `⌘` by default, because double `⌥` already opens other apps (Claude's quick entry, for one).
-- **Canvas keys**: click a key and press the new one (`Esc` cancels). A key already in use moves to the new action, and Sketchover tells you where it was taken from; a combination used by a global hotkey cannot be given to a canvas key. ↺ brings one key back, ✕ removes an optional global hotkey, *Reset all keys* brings everything back.
+- **Canvas keys**: click a key and press the new one (`Esc` cancels). A key already in use moves to the new action, and Sketchover tells you where it was taken from; a combination used by a global hotkey cannot be given to a canvas key. ↺ brings one key back, ✕ removes an optional global hotkey, *Reset all keys* brings everything back. *Reset settings* under Advanced brings every setting back to its default, except your statistics answer.
 
 Keys follow the physical key, so they work on any keyboard layout; on macOS, `Ctrl` in the table means `⌘`.
 | Cheat sheet | `F1` |
+| Settings | `Ctrl+,` (`⌘,` on macOS) or ⚙ on the toolbar |
 
 Viewers see your drawing when you share the **entire screen**, not a single window.
 

@@ -36,12 +36,21 @@
       <button id="hide" data-i18n-title="toolbar.hide" data-icon="x" data-icon-size="20"></button>
     </div>
     <section id="settings" hidden>
+      <!-- Разделы в порядке бренда (set-order): Общие, Горячие клавиши, Обновления,
+           Конфиденциальность, Дополнительно, О программе. Внешнего вида и аккаунта нет. -->
+      <h3 data-i18n="settings.section.general"></h3>
       <div class="row">
         <label for="lang" data-i18n="settings.language.label"></label>
         <select id="lang"></select>
       </div>
+      <label class="row check">
+        <input type="checkbox" id="autostart">
+        <span data-i18n="settings.autostart"></span>
+      </label>
+      <button id="tour-again" class="text" data-i18n="settings.tour"></button>
+
       <details id="keys">
-        <summary><span data-i18n="settings.keys"></span><span class="chevron" data-icon="chevron-right" data-icon-size="16"></span></summary>
+        <summary><span data-i18n="settings.section.hotkeys"></span><span class="chevron" data-icon="chevron-right" data-icon-size="16"></span></summary>
         <p id="keys-note" class="error" hidden></p>
         <h4 class="keys-heading" data-i18n="keys.global"></h4>
         <div id="global-list"></div>
@@ -49,12 +58,8 @@
         <div id="keys-list"></div>
         <button id="keys-reset" class="text" data-i18n="keys.reset"></button>
       </details>
-      <label class="row check">
-        <input type="checkbox" id="autostart">
-        <span data-i18n="settings.autostart"></span>
-      </label>
 
-      <h3 data-i18n="update.title"></h3>
+      <h3 data-i18n="settings.section.updates"></h3>
       <div class="row">
         <span id="update-status" role="status"></span>
         <button id="update-action" class="text" hidden></button>
@@ -62,9 +67,8 @@
       <progress id="update-progress" max="100" hidden></progress>
       <label class="row check">
         <input type="checkbox" id="auto-update">
-        <span data-i18n="update.auto"></span>
+        <span data-i18n="settings.updates.auto.label"></span>
       </label>
-      <button id="tour-again" class="text" data-i18n="settings.tour"></button>
 
       <h3 data-i18n="settings.section.privacy"></h3>
       <label class="row check">
@@ -74,14 +78,24 @@
       <p class="hint" data-i18n="settings.statistics.hint"></p>
       <p class="hint" data-i18n="consent.updates"></p>
 
-      <h3 data-i18n="about.title"></h3>
-      <dl class="about">
-        <dt>Sketchover</dt><dd id="version"></dd>
-        <dt data-i18n="about.developer"></dt><dd>ProAnima Studio</dd>
-        <dt data-i18n="about.author"></dt><dd data-i18n="about.authorName"></dd>
-        <dt data-i18n="about.contact"></dt><dd class="selectable">info@proanima.net</dd>
-      </dl>
+      <h3 data-i18n="settings.section.advanced"></h3>
+      <button id="reset-settings" class="text" data-i18n="settings.data.reset"></button>
       <button id="quit" class="text danger" data-i18n="settings.quit"></button>
+
+      <h3 data-i18n="settings.section.about"></h3>
+      <div class="about">
+        <img src="brand/sketchover.png" alt="" width="40" height="40">
+        <div>
+          <div class="about-name">Sketchover <span class="about-by">by ProAnima</span></div>
+          <div id="version" class="hint"></div>
+        </div>
+      </div>
+      <p id="copyright" class="hint"></p>
+      <div class="about-links">
+        <button id="about-site" class="text" data-i18n="about.site"></button>
+        <button id="about-changes" class="text" data-i18n="update.whats_new"></button>
+        <button id="about-copy" class="text" data-i18n="about.copy"></button>
+      </div>
     </section>
   </div>
   <aside id="help" hidden></aside>

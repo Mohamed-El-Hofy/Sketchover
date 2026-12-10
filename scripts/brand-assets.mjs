@@ -10,6 +10,7 @@
 //   src/brand/pa-lang.js     набор языков и выбор языка: pickLanguage(), NAMES, RTL
 //   src/brand/l10n/<код>.js  общие строки студии (dist/l10n/proanima-common.<код>.json) модулем:
 //                            JSON-модули есть не во всех WebView, а сборщика нет
+//   src/brand/sketchover.png иконка продукта для «О программе» (128 px)
 //   src/brand/VERSION        версия бренда, с которой снята копия
 // Цвет, иконка, шрифт, длительность или общая строка меняются в бренде, затем этот скрипт забирает их снова;
 // руками файлы в src/brand/ не правим. Без зависимостей.
@@ -33,6 +34,7 @@ for (const [file, text, mark] of [['dist/css/proanima.css', css, `/* ProAnima Br
 }
 copyFileSync(join(brand, 'dist', 'css', 'proanima.css'), join(target, 'proanima.css'));
 copyFileSync(join(brand, 'dist', 'web', 'pa-icons.js'), join(target, 'pa-icons.js'));
+copyFileSync(join(brand, 'icons', 'platform', 'sketchover', 'png', 'sketchover-128.png'), join(target, 'sketchover.png'));
 copyFileSync(join(brand, 'dist', 'web', 'pa-lang.js'), join(target, 'pa-lang.js'));
 mkdirSync(join(target, 'l10n'), { recursive: true });
 const { codes } = JSON.parse(readFileSync(join(brand, 'dist', 'l10n', 'languages.json'), 'utf8'));
@@ -58,4 +60,4 @@ for (const [source, name, copyright] of FONTS) {
 }
 
 writeFileSync(join(target, 'VERSION'), `${version}\n`);
-console.log(`ProAnima Brand ${version}: токены, иконки, шрифты, языки и общие строки записаны в src/brand/`);
+console.log(`ProAnima Brand ${version}: токены, иконки, шрифты, языки, общие строки и иконка продукта записаны в src/brand/`);
