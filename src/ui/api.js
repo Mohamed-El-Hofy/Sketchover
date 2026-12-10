@@ -11,6 +11,7 @@ export const api = {
   setUpdateChannel: (channel) => invoke('set_update_channel', { channel }),
   setStatistics: (enabled) => invoke('set_statistics', { enabled }),
   openLink: (kind, language) => invoke('open_link', { kind, language }),
+  sendFeedback: (message, email, image, language) => invoke('send_feedback', { message, email, image, language }),
   copyDetails: (language) => invoke('copy_details', { language }),
   resetSettings: () => invoke('reset_settings'),
   setKeys: (keys) => invoke('set_keys', { keys }),

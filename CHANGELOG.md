@@ -8,6 +8,7 @@ All notable changes to Sketchover. The release workflow takes the notes for each
 
 - **Settings in the ProAnima order.** General (language, start with the system, the tour), Keyboard shortcuts, Updates, Privacy, Advanced and About, in the same order and with the same names as in every ProAnima app. `Ctrl+,` (`⌘,` on macOS) opens and closes Settings; the key can be changed like any other.
 - **Update channel.** Settings, Updates, lets you choose Stable or Beta; About shows the channel when it is Beta. A found update has a What is new button with its release notes, and it is installed only when you press Update.
+- **Feedback.** About has a Feedback form: write what happened or what could be better, add a reply address if you want an answer and, if you tick it, the picture on the canvas. It goes to ProAnima Hub only when you press Send, with the version, system, language and screen name, and you get a reference number. If sending fails, your text stays in the form, ready to send again.
 - **Reset settings** under Advanced brings every setting back to its default. Your statistics answer, the install ID and the finished tour stay.
 - **About** shows the app icon, Sketchover by ProAnima, the version, the copyright line, the product website in your language, What is new (the release notes) and Copy details, which puts the version, the system and the language on the clipboard for a support message.
 

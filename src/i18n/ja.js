@@ -115,6 +115,8 @@ export default {
   'update.installing': 'インストール中…',
   'update.failed': 'アップデートを確認できませんでした',
   'about.copied': '情報をコピーしました',
+  'feedback.contact': '{email} 宛てにメールでもお送りいただけます。',
+  'feedback.close': '閉じる',
   'tray.show': 'キャンバスを表示',
   'tray.quit': '終了',
 };

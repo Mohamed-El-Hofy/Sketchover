@@ -115,6 +115,8 @@ export default {
   'update.installing': 'इंस्टॉल हो रहा है…',
   'update.failed': 'अपडेट की जाँच नहीं हो सकी',
   'about.copied': 'जानकारी कॉपी हो गई',
+  'feedback.contact': 'आप {email} पर भी लिख सकते हैं।',
+  'feedback.close': 'बंद करें',
   'tray.show': 'कैनवास दिखाएँ',
   'tray.quit': 'बंद करें',
 };

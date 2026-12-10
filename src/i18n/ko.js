@@ -115,6 +115,8 @@ export default {
   'update.installing': '설치 중…',
   'update.failed': '업데이트를 확인할 수 없습니다',
   'about.copied': '정보를 복사했습니다',
+  'feedback.contact': '{email}(으)로 메일을 보내셔도 됩니다.',
+  'feedback.close': '닫기',
   'tray.show': '캔버스 표시',
   'tray.quit': '종료',
 };

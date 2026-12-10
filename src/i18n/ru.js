@@ -115,6 +115,8 @@ export default {
   'update.installing': 'Устанавливаем…',
   'update.failed': 'Не удалось проверить обновления',
   'about.copied': 'Сведения скопированы',
+  'feedback.contact': 'Можно написать и на почту {email}.',
+  'feedback.close': 'Закрыть',
   'tray.show': 'Показать холст',
   'tray.quit': 'Выход',
 };

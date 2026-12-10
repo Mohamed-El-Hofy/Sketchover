@@ -12,6 +12,7 @@ import { initPointer } from './ui/pointer.js';
 import { initSettings, setStatistics } from './ui/settings.js';
 import { initOnboarding, startTour, closeTour } from './ui/onboarding.js';
 import { initConsent, askConsent, closeConsent } from './ui/consent.js';
+import { closeFeedback } from './ui/feedback.js';
 import { initScreenshot, cancelScreenshot } from './ui/screenshot.js';
 import { selectTool } from './ui/toolbar.js';
 import { state } from './core/state.js';
@@ -64,6 +65,7 @@ api.on('overlay:toggle', () => {
   // В сквозном режиме карточки обучения и вопроса не кликаются — закрываем, покажутся в следующий раз.
   closeTour();
   closeConsent();
+  closeFeedback();
   toggleMode();
 });
 // Зажат Alt: мышь уходит окнам под холстом, рисунок полупрозрачный.

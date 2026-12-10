@@ -115,6 +115,8 @@ export default {
   'update.installing': 'جارٍ التثبيت…',
   'update.failed': 'تعذّر التحقق من التحديثات',
   'about.copied': 'تم نسخ المعلومات',
+  'feedback.contact': 'يمكنكم أيضًا الكتابة إلى {email}.',
+  'feedback.close': 'إغلاق',
   'tray.show': 'إظهار اللوحة',
   'tray.quit': 'إنهاء',
 };

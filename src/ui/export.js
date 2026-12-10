@@ -72,6 +72,15 @@ async function imageToBase64(bitmap) {
   return toBase64(await toPngBytes(canvas));
 }
 
+/** Есть ли что приложить к обращению. */
+export const hasDrawing = () => state.shapes.length > 0;
+
+/** Рисунок холста PNG строкой base64 — к обращению (feedback.js); пустой холст — null. */
+export async function drawingPngBase64() {
+  const canvas = renderScene();
+  return canvas ? toBase64(await toPngBytes(canvas)) : null;
+}
+
 function defaultFileName() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');

@@ -115,6 +115,8 @@ export default {
   'update.installing': 'Installing…',
   'update.failed': 'Could not check for updates',
   'about.copied': 'Details copied',
+  'feedback.contact': 'You can also write to {email}.',
+  'feedback.close': 'Close',
   'tray.show': 'Show canvas',
   'tray.quit': 'Quit',
 };

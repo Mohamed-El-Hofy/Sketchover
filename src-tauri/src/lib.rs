@@ -4,6 +4,7 @@
 
 mod about;
 mod capture;
+mod feedback;
 mod files;
 mod hotkey;
 mod keys;
@@ -159,6 +160,37 @@ fn set_update_channel(store: State<Store>, channel: String) -> Result<(), String
     }
     store.update(|s| s.updates_channel = channel);
     Ok(())
+}
+
+/// Обращение в ProAnima Hub. Картинка холста — PNG строкой base64, если человек отметил галочку.
+/// Ответ — номер обращения, ошибка — код (`feedback.failed`, `feedback.rate_limited`…).
+#[tauri::command]
+async fn send_feedback(
+    app: AppHandle,
+    message: String,
+    email: String,
+    image: Option<String>,
+    language: String,
+) -> Result<String, String> {
+    use base64::Engine;
+    if !LANGS.contains(&language.as_str()) {
+        return Err("feedback.invalid".into());
+    }
+    let image = match image {
+        Some(text) => Some(
+            base64::engine::general_purpose::STANDARD
+                .decode(text)
+                .map_err(|_| "feedback.file_type")?,
+        ),
+        None => None,
+    };
+    let version = app.package_info().version.to_string();
+    let form = feedback::Form {
+        message,
+        email,
+        image,
+    };
+    feedback::send(form, &version, &language).await
 }
 
 /// Ссылка «О программе» по виду (`site`, `changes`) на языке интерфейса.
@@ -351,6 +383,7 @@ pub fn run() {
             set_auto_update,
             set_update_channel,
             open_link,
+            send_feedback,
             copy_details,
             reset_settings,
             set_statistics,

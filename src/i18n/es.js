@@ -115,6 +115,8 @@ export default {
   'update.installing': 'Instalando…',
   'update.failed': 'No se pudieron comprobar las actualizaciones',
   'about.copied': 'Datos copiados',
+  'feedback.contact': 'También puede escribir a {email}.',
+  'feedback.close': 'Cerrar',
   'tray.show': 'Mostrar lienzo',
   'tray.quit': 'Salir',
 };

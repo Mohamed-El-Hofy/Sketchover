@@ -115,6 +115,8 @@ export default {
   'update.installing': 'Wird installiert…',
   'update.failed': 'Updates konnten nicht geprüft werden',
   'about.copied': 'Angaben kopiert',
+  'feedback.contact': 'Sie können auch an {email} schreiben.',
+  'feedback.close': 'Schließen',
   'tray.show': 'Zeichenfläche zeigen',
   'tray.quit': 'Beenden',
 };
