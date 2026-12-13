@@ -1,7 +1,8 @@
 # Проверка установщиков запуском на чистых машинах Windows, macOS и Linux: установить так же,
 # как пользователь, запустить, убедиться, что программа жива, дописала настройки и что холст
 # прозрачный (снимки экрана до и после — scripts/smoke-transparency.py).
-# Настройки кладём заранее с пройденным обучением: на свежей установке оно затемняет экран,
+# Настройки кладём заранее с пройденным туром и отвеченным вопросом о статистике: на свежей
+# установке тур и окно вопроса (модальное, с затемнением) закрывают экран,
 # и замер прозрачности проверял бы затемнение, а не холст. Что программа сама их прочла и
 # дописала, видно по installId — его создаёт только она.
 # Из release.yml — для черновика перед публикацией; вручную — для любого тега.
@@ -86,7 +87,7 @@ jobs:
           $dir = "$env:APPDATA\studio.proanima.sketchover"
           New-Item -ItemType Directory -Force $dir | Out-Null
           # Без BOM: иначе JSON не разберётся, и настройки сбросятся к значениям по умолчанию.
-          [IO.File]::WriteAllText("$dir\settings.json", '{"onboarded":true}')
+          [IO.File]::WriteAllText("$dir\settings.json", '{"onboarded":true,"statistics.asked":true,"statistics.enabled":false}')
           Shot "smoke\windows-before.png"
           $p = Start-Process $exe.FullName -PassThru
           Start-Sleep $env:ALIVE_SECONDS
@@ -118,7 +119,7 @@ jobs:
           sleep 3
           config="$HOME/Library/Application Support/studio.proanima.sketchover"
           mkdir -p "$config"
-          echo '{"onboarded":true}' > "$config/settings.json"
+          echo '{"onboarded":true,"statistics.asked":true,"statistics.enabled":false}' > "$config/settings.json"
           screencapture -x smoke/macos-before.png
           open /Applications/Sketchover.app
           sleep "$ALIVE_SECONDS"
@@ -150,7 +151,7 @@ jobs:
             name="$1"; shift
             rm -rf "$HOME/.config/studio.proanima.sketchover"
             mkdir -p "$HOME/.config/studio.proanima.sketchover"
-            echo '{"onboarded":true}' > "$HOME/.config/studio.proanima.sketchover/settings.json"
+            echo '{"onboarded":true,"statistics.asked":true,"statistics.enabled":false}' > "$HOME/.config/studio.proanima.sketchover/settings.json"
             xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash -c '
               set -e
               xcompmgr & sleep 1
