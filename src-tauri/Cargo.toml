@@ -27,9 +27,14 @@ tauri-plugin-updater = "2"
 tauri-plugin-dialog = "2"
 # Картинка холста в буфер обмена — надёжнее Web Clipboard API, который зависит от фокуса и «жеста».
 tauri-plugin-clipboard-manager = "2"
+# Ссылки «О программе» в браузере системы. Только для Rust-стороны: интерфейсу не открыт,
+# адреса записаны в `about.rs`.
+tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
+# Картинка холста к обращению приходит из интерфейса строкой base64. Пакет уже есть в сборке (Tauri).
+base64 = "0.22"
 # Анонимная статистика в хаб. Тот же reqwest и rustls, что у плагина обновлений, — новых пакетов не добавляют.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
@@ -37,8 +42,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 xcap = "0.9"
 
 [target.'cfg(windows)'.dependencies]
-# Состояние Ctrl вне фокуса окна (GetAsyncKeyState).
-windows-sys = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse"] }
+# Состояние Ctrl вне фокуса окна (GetAsyncKeyState); тема панели задач для знака в трее (реестр).
+windows-sys = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry"] }
 
 [profile.release]
 opt-level = "s"

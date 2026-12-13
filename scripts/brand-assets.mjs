@@ -7,8 +7,14 @@
 //   src/brand/pa-icons.js    иконки интерфейса — набор бренда (Lucide): icon(), mountIcons()
 //   src/brand/LICENSE-Lucide.txt  лицензия Lucide (ISC, иконки из Feather — MIT)
 //   src/brand/fonts/         Inter, Sora, JetBrains Mono и их лицензии
+//   src/brand/pa-lang.js     набор языков и выбор языка: pickLanguage(), NAMES, RTL
+//   src/brand/l10n/<код>.js  общие строки студии (dist/l10n/proanima-common.<код>.json) модулем:
+//                            JSON-модули есть не во всех WebView, а сборщика нет
+//   src/brand/sketchover.png иконка продукта для «О программе» (128 px)
+//   src-tauri/icons/tray/    одноцветный знак продукта для трея (sys-tray): .ico под тёмную и
+//                            светлую панель задач, шаблон для строки меню macOS
 //   src/brand/VERSION        версия бренда, с которой снята копия
-// Цвет, иконка, шрифт или длительность меняются в бренде, затем этот скрипт забирает их снова;
+// Цвет, иконка, шрифт, длительность или общая строка меняются в бренде, затем этот скрипт забирает их снова;
 // руками файлы в src/brand/ не правим. Без зависимостей.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -30,6 +36,20 @@ for (const [file, text, mark] of [['dist/css/proanima.css', css, `/* ProAnima Br
 }
 copyFileSync(join(brand, 'dist', 'css', 'proanima.css'), join(target, 'proanima.css'));
 copyFileSync(join(brand, 'dist', 'web', 'pa-icons.js'), join(target, 'pa-icons.js'));
+copyFileSync(join(brand, 'icons', 'platform', 'sketchover', 'png', 'sketchover-128.png'), join(target, 'sketchover.png'));
+const tray = join(root, 'src-tauri', 'icons', 'tray');
+mkdirSync(tray, { recursive: true });
+for (const file of ['idle-dark.ico', 'idle-light.ico', 'macos/idleTemplate@2x.png']) {
+  copyFileSync(join(brand, 'icons', 'platform', 'sketchover', 'tray', file), join(tray, file.replace('macos/', '')));
+}
+copyFileSync(join(brand, 'dist', 'web', 'pa-lang.js'), join(target, 'pa-lang.js'));
+mkdirSync(join(target, 'l10n'), { recursive: true });
+const { codes } = JSON.parse(readFileSync(join(brand, 'dist', 'l10n', 'languages.json'), 'utf8'));
+for (const code of codes) {
+  const strings = readFileSync(join(brand, 'dist', 'l10n', `proanima-common.${code}.json`), 'utf8');
+  const head = `// ProAnima Brand ${version}: общие строки (${code}) из dist/l10n. Не править: node scripts/brand-assets.mjs\n`;
+  writeFileSync(join(target, 'l10n', `${code}.js`), `${head}export default ${JSON.stringify(JSON.parse(strings), null, 2)};\n`);
+}
 writeFileSync(join(target, 'LICENSE-Lucide.txt'), readFileSync(join(brand, 'vendor', 'lucide', 'LICENSE'), 'utf8').replace(/\r\n/g, '\n'));
 
 // файл в бренде, имя здесь, строка об авторских правах для лицензии
@@ -47,4 +67,4 @@ for (const [source, name, copyright] of FONTS) {
 }
 
 writeFileSync(join(target, 'VERSION'), `${version}\n`);
-console.log(`ProAnima Brand ${version}: токены, иконки и шрифты записаны в src/brand/`);
+console.log(`ProAnima Brand ${version}: токены, иконки, шрифты, языки, общие строки и иконки продукта записаны в src/brand/ и src-tauri/icons/tray/`);

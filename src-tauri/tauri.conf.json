@@ -18,7 +18,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE1MDA5Mzg2ODA4Mzg3NjkKUldScGg0T0FocE1BcGRvU1BTM0k3Q1BoZXZOb0NmTktwb3U2MTFpNWREQ3owWEpvRndtSDk4VTgK",
       "endpoints": [
-        "https://hub.proanima.net/v1/sketchover/update/{{target}}/{{arch}}/{{current_version}}",
+        "https://hub.proanima.net/v1/sketchover/update/{{target}}/{{arch}}/{{current_version}}?channel=stable",
         "https://github.com/ProAnima/Sketchover/releases/latest/download/latest.json"
       ],
       "windows": {
@@ -36,9 +36,9 @@
       "deb",
       "rpm"
     ],
-    "publisher": "ProAnimaStudio",
+    "publisher": "ProAnima Studio",
     "homepage": "https://github.com/ProAnima/Sketchover",
-    "copyright": "Copyright (c) 2026 ProAnima Studio",
+    "copyright": "© 2026 ProAnima Studio",
     "category": "Productivity",
     "shortDescription": "Draw on your screen during calls",
     "longDescription": "Sketchover is a transparent canvas over all windows: brush, arrows, Markdown text blocks, region screenshots and a laser pointer. Open it with one hotkey during a call, hold Alt to click through.",

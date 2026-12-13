@@ -1,28 +1,30 @@
-// Обучение при первом запуске: затемнение с «окном» вокруг элемента панели, которое плавно
-// перетекает от шага к шагу, и карточка с объяснением. Клавиши в текстах — текущие
-// (свои назначения, хоткей, клавиша двойного тапа). Пропустить можно на любом шаге;
-// снова пройти — из настроек.
+// Тур при первом запуске (ProAnima Brand, Onboarding и set-first-run): приветствие и по точке
+// на каждую часть панели — не меньше шести. Затемнение с «окном» вокруг части панели перетекает
+// от точки к точке; клавиши в текстах — текущие (свои назначения, хоткей, клавиша двойного тапа).
+// Пропустить можно на любом шаге; снова — «Показать тур» в настройках. Кнопки тура — общие
+// строки бренда (tour.*), тексты шагов — свои.
 import { t, isRtl } from '../i18n/index.js';
 import { formatKeys, formatModifierKey, isMac } from './keys.js';
 import { firstKeyText, groupKeysText } from './shortcuts.js';
 import { icon } from '../brand/pa-icons.js';
+import { setTip } from './tooltip.js';
 
 const $ = (s) => document.querySelector(s);
+const dock = $('#dock');
 
 // target — что подсветить (несколько — общей рамкой); пусто — шаг посреди экрана.
+// text — ключи словаря: абзацы идут подряд одним текстом.
 const STEPS = [
-  { id: 'welcome' },
-  { id: 'tools', target: ['#tools'] },
-  { id: 'style', target: ['#colors', '#widths'] },
-  { id: 'capture', target: ['#shot-btn', '#copy-btn', '#save-btn', '#open-btn'] },
-  { id: 'undo', target: ['#undo', '#redo', '#clear'] },
-  { id: 'modes', target: ['#fade-btn', '#board-btn'] },
-  { id: 'mode', target: ['#mode'] },
-  { id: 'hide', target: ['#hide'] },
-  { id: 'help', target: ['#help-toggle', '#help'] },
-  { id: 'settings', target: ['#settings-toggle'] },
-  { id: 'done' },
+  { id: 'welcome', title: 'tour.welcome.title', text: ['tour.welcome.text'] },
+  { id: 'tools', title: 'tour.tools.title', text: ['tour.tools.text'], target: ['#tools'] },
+  { id: 'style', title: 'tour.style.title', text: ['tour.style.text'], target: ['#colors', '#widths'] },
+  { id: 'mode', title: 'tour.mode.title', text: ['tour.mode.text'], target: ['#mode'] },
+  { id: 'undo', title: 'tour.undo.title', text: ['tour.undo.text'], target: ['#undo', '#redo', '#clear'] },
+  { id: 'modes', title: 'tour.modes.title', text: ['tour.modes.text'], target: ['#fade-btn', '#board-btn'] },
+  { id: 'capture', title: 'tour.capture.title', text: ['tour.capture.text'], target: ['#shot-btn', '#copy-btn', '#save-btn', '#open-btn'] },
+  { id: 'hide', title: 'tour.hide.title', text: ['tour.hide.text', 'tour.help.text'], target: ['#help-toggle', '#settings-toggle', '#hide'] },
 ];
+const POINTS = STEPS.length - 1; // приветствие — не точка тура
 
 let info = null;
 let onDone = () => {};
@@ -48,36 +50,38 @@ function withKeys(key, keys) {
 }
 
 // Текст шага с клавишами, которые сейчас действуют на этой системе.
-function stepText(id) {
+function stepText(step) {
   const tap = info.holdSupported && info.tapKey !== 'off' ? formatModifierKey(info.tapKey) : null;
   const hold = info.holdSupported && info.holdKey !== 'off' ? formatModifierKey(info.holdKey) : null;
   const params = {
     tools: `${firstKeyText('tool.select')} … ${firstKeyText('tool.eraser')}`,
     marker: firstKeyText('tool.marker'),
+    colors: groupKeysText('colors'),
+    widths: groupKeysText('widths'),
+    pass: firstKeyText('pass'),
+    undo: firstKeyText('undo'),
+    redo: firstKeyText('redo'),
     fade: firstKeyText('fade'),
     white: firstKeyText('board.white'),
     black: firstKeyText('board.black'),
     esc: firstKeyText('pass'),
-    colors: groupKeysText('colors'),
-    widths: groupKeysText('widths'),
     shot: firstKeyText('shot'),
     copy: firstKeyText('copy'),
     save: firstKeyText('save'),
-    undo: firstKeyText('undo'),
-    redo: firstKeyText('redo'),
-    pass: firstKeyText('pass'),
     help: firstKeyText('help'),
     hotkey: formatKeys(info.hotkey),
-    close: icon('x', { size: 16 }), // кнопка «спрятать» — той же иконкой, что на панели
+    // Кнопки панели названы их же иконками.
+    close: icon('x', { size: 16 }),
+    button: icon('circle-question-mark', { size: 16 }),
   };
   // На macOS нет трея — программа живёт в строке меню.
-  const key = id === 'hide' && isMac() ? 'tour.hide.textMac' : `tour.${id}.text`;
-  const nodes = withKeys(key, params);
-  if (id === 'mode') {
-    if (tap) nodes.push(document.createTextNode(' '), ...withKeys('tour.mode.tap', { tap: `${tap} ${tap}` }));
-    if (hold) nodes.push(document.createTextNode(' '), ...withKeys('tour.mode.hold', { alt: hold }));
+  const keys = step.text.map((key) => (key === 'tour.hide.text' && isMac() ? 'tour.hide.textMac' : key));
+  const parts = keys.map((key) => withKeys(key, params));
+  if (step.id === 'mode') {
+    if (tap) parts.push(withKeys('tour.mode.tap', { tap: `${tap} ${tap}` }));
+    if (hold) parts.push(withKeys('tour.mode.hold', { alt: hold }));
   }
-  return nodes;
+  return parts.flatMap((nodes, i) => (i ? [document.createTextNode(' '), ...nodes] : nodes));
 }
 
 // Общая рамка видимых элементов шага, с запасом; null — подсвечивать нечего.
@@ -129,25 +133,47 @@ function button(className, text, onClick) {
   return b;
 }
 
+// Точки-ядра: пройденные и текущая залиты акцентом (Onboarding бренда).
+function dots() {
+  const box = el('span', 'tour-dots');
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', t('tour.step', { n: index, total: POINTS }));
+  for (let i = 1; i <= POINTS; i++) box.append(el('i', i <= index ? 'done' : null));
+  return box;
+}
+
 function render() {
   const step = STEPS[index];
   const first = index === 0;
   const last = index === STEPS.length - 1;
   const card = root.querySelector('.tour-card');
 
-  const actions = el('div', 'tour-actions');
-  if (!last) actions.append(button('text tour-skip', t('tour.skip'), finish));
-  actions.append(el('span', 'tour-gap'));
-  if (!first && !last) actions.append(button('text', t('tour.back'), () => go(index - 1)));
+  const actions = el('div', 'card-actions');
+  // На приветствии «Пропустить» — словами; дальше — крестик в углу карточки.
+  actions.append(first ? button('text tour-skip', t('tour.skip'), finish) : dots());
+  if (index > 1) actions.append(button('text', t('tour.back'), () => go(index - 1)));
   const nextLabel = first ? t('tour.start') : last ? t('tour.finish') : t('tour.next');
   const next = button('primary', nextLabel, () => (last ? finish() : go(index + 1)));
   actions.append(next);
 
-  const counter = first || last ? null : el('span', 'tour-step', t('tour.step', { n: index, total: STEPS.length - 2 }));
-  card.dir = isRtl() ? 'rtl' : 'ltr';
+  const title = el('h3', null, t(step.title));
+  title.id = 'tour-title';
   const text = el('p');
-  text.append(...stepText(step.id));
-  card.replaceChildren(...[counter, el('h3', null, t(`tour.${step.id}.title`)), text, actions].filter(Boolean));
+  text.append(...stepText(step));
+  const nodes = [title, text, actions];
+  if (first) {
+    const logo = el('img', 'tour-logo');
+    logo.src = 'brand/sketchover.png';
+    logo.alt = '';
+    nodes.unshift(logo);
+  } else {
+    const close = button('tour-close', null, finish);
+    close.append(icon('x', { size: 16 }));
+    setTip(close, t('tour.skip'));
+    nodes.push(close);
+  }
+  card.dir = isRtl() ? 'rtl' : 'ltr';
+  card.replaceChildren(...nodes);
   // Перезапуск анимации появления карточки на каждом шаге.
   card.classList.remove('show');
   void card.offsetWidth;
@@ -174,6 +200,8 @@ function go(i) {
 function onKey(e) {
   e.stopImmediatePropagation();
   if (e.key === 'Escape') { e.preventDefault(); finish(); return; }
+  // Enter на кнопке карточки («Назад», «Пропустить», крестик) нажимает её, а не листает вперёд.
+  if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) return;
   if (e.key === 'ArrowRight' || e.key === 'Enter') {
     e.preventDefault();
     if (index === STEPS.length - 1) finish(); else go(index + 1);
@@ -188,8 +216,13 @@ export function startTour() {
   if (root) return;
   root = el('div', null);
   root.id = 'tour';
-  root.append(el('div', 'tour-spot empty'), el('div', 'tour-card'));
+  const card = el('div', 'tour-card');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-labelledby', 'tour-title');
+  root.append(el('div', 'tour-spot empty'), card);
   document.body.append(root);
+  // Панель видна в «окне» затемнения, но не нажимается и не берёт фокус, пока идёт обучение.
+  dock.inert = true;
   index = 0;
   addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);
@@ -201,6 +234,7 @@ export function closeTour() {
   if (!root) return;
   removeEventListener('keydown', onKey, true);
   removeEventListener('resize', onResize);
+  dock.inert = false;
   root.remove();
   root = null;
 }

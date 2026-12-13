@@ -4,6 +4,7 @@ import { comboFromEvent } from '../core/keymap.js';
 import { t } from '../i18n/index.js';
 import { isMac } from './keys.js';
 import { icon } from '../brand/pa-icons.js';
+import { setTip } from './tooltip.js';
 
 const note = document.querySelector('#keys-note');
 let recording = null; // кнопка, которая ждёт сочетание
@@ -57,7 +58,7 @@ export function recordButton(label, onCombo) {
 export function rowButton(iconName, title, onClick) {
   const b = el('button', 'text key-reset');
   b.append(icon(iconName, { size: 16 }));
-  b.title = title;
+  setTip(b, title);
   b.addEventListener('click', onClick);
   return b;
 }

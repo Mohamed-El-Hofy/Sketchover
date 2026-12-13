@@ -35,8 +35,8 @@ Sketchover puts a transparent canvas over every window. Press one hotkey on a Zo
 - **Keyboard first, layout independent**: `1`…`0` pick tools, `Alt+1…8` colors, `Shift+1…3` stroke width, `F1` shows a cheat sheet — and every canvas key can be changed in Settings.
 - **Always ready, never in the way**: starts with your system and waits in the tray; a global hotkey (`` Alt+` ``, configurable) opens it on the monitor under your cursor.
 - **Small and private**: a ~3 MB installer, no account; only an anonymous update check leaves your computer, plus anonymous usage statistics if you agree to them.
-- **11 languages**: English, Русский, Deutsch, Español, Français, Português, 中文, 日本語, 한국어, العربية, हिन्दी.
-- **Updates itself**, signed releases.
+- **11 languages**, the ProAnima set: Русский, English, Deutsch, Français, Español, Português (Brasil), 简体中文, 日本語, 한국어, हिन्दी, العربية. The system language by default, English when the system language is not in the set.
+- **Updates itself**, signed releases, from the stable channel or, if you choose it in Settings, the beta channel.
 
 ## Download
 
@@ -53,7 +53,9 @@ Get the installer for your system from the [latest release](https://github.com/P
 
 Sketchover opens the canvas right after install — press `` Alt+` `` (the key left of `1`) any time to bring it back. It then lives in the tray (the menu bar on macOS) and starts with your system, so it is always one hotkey away. Turn off “Start with the system” in Settings if you prefer; closing the canvas only hides it — quit from the tray or Settings.
 
-On the first launch a short tour highlights the toolbar step by step and explains each part with your current keys. Skip it any time; take it again from Settings → *Take the tour again*.
+On the first launch a short tour stops at each part of the toolbar — tools, color and width, drawing and click-through, undo, fading ink and the board, screenshots and files, hiding the canvas — and explains it with your current keys. Skip it any time; take it again from Settings → *Take the tour*.
+
+Hover over any toolbar button to see its name and key. Drag the toolbar by the grip on its left edge to move it out of the way; double-click the grip to put it back.
 
 **First launch.** The installers are not yet signed with a paid developer certificate:
 - Windows may show “Windows protected your PC” → More info → Run anyway.
@@ -64,7 +66,7 @@ On the first launch a short tour highlights the toolbar step by step and explain
 | Action | Keys |
 |---|---|
 | Show the canvas / drawing ⇄ click-through | `` Alt+` `` (global, configurable) |
-| Drawing ⇄ click-through, show / hide the canvas | optional global hotkeys — set them in Settings → **Keys** |
+| Drawing ⇄ click-through, show / hide the canvas | optional global hotkeys — set them in Settings → **Keyboard shortcuts** |
 | Mouse to the windows below while held | hold `Alt` (`⌥` on macOS; Windows and macOS; the key is chosen in Settings) |
 | Click-through on / off | double-tap `Alt` on Windows, `⌘` on macOS (the key is chosen in Settings); `Esc`, the mode button or the global hotkey |
 | Tools | `1` select, `2` brush, `M` highlighter, `3` line, `4` arrow, `5` rectangle, `6` ellipse, `7` text block, `8` text, `9` laser, `0` eraser |
@@ -78,15 +80,16 @@ On the first launch a short tour highlights the toolbar step by step and explain
 | Save / open (PNG with the editable canvas inside) | `Ctrl+S` / `Ctrl+O` |
 | Delete selected / clear all | `Delete` / `Shift+Delete` (`Ctrl+Z` brings it back) |
 | Edit a text block | double-click it with any tool |
+| Cheat sheet | `F1` |
+| Settings | `Ctrl+,` (`⌘,` on macOS) or ⚙ on the toolbar |
 
-These are the defaults; every one of them can be changed in Settings (⚙) → **Keys**, and Sketchover remembers your choice:
+These are the defaults; every one of them can be changed in Settings (⚙) → **Keyboard shortcuts**, and Sketchover remembers your choice:
 
 - **Global hotkeys** work in any app: *Show the canvas / switch mode* (`` Alt+` ``), plus two optional ones without a key by default — *Drawing ⇄ click-through* and *Show / hide the canvas*. They need a modifier and at most three keys. If another program already holds a combination, Sketchover keeps it, marks it in orange and keeps working.
 - **Hold and double tap**: the key you hold to use the windows below, and the key you double-tap to switch click-through — `Alt`, `Ctrl`, `Shift`, `⌘` (macOS) or off. On macOS the double tap is `⌘` by default, because double `⌥` already opens other apps (Claude's quick entry, for one).
-- **Canvas keys**: click a key and press the new one (`Esc` cancels). A key already in use moves to the new action, and Sketchover tells you where it was taken from; a combination used by a global hotkey cannot be given to a canvas key. ↺ brings one key back, ✕ removes an optional global hotkey, *Reset all keys* brings everything back.
+- **Canvas keys**: click a key and press the new one (`Esc` cancels). A key already in use moves to the new action, and Sketchover tells you where it was taken from; a combination used by a global hotkey cannot be given to a canvas key. ↺ brings one key back, ✕ removes an optional global hotkey, *Reset all keys* brings everything back. *Reset settings* under Advanced asks first, then brings every setting back to its default, except your statistics answer, and clears the canvas.
 
 Keys follow the physical key, so they work on any keyboard layout; on macOS, `Ctrl` in the table means `⌘`.
-| Cheat sheet | `F1` |
 
 Viewers see your drawing when you share the **entire screen**, not a single window.
 
@@ -100,7 +103,7 @@ If you are looking for an **Epic Pen, ZoomIt, gInk, ppInk or Presentify alternat
 
 **Does it work with Zoom, Google Meet, Teams, Discord, Slack huddles?** Yes — Sketchover draws over the screen itself, so it works with any app that shares your screen.
 
-**Does it collect data?** No account, and nothing about what you draw. Sketchover checks for updates (sending the version, the system and a random install ID). Usage statistics go to ProAnima Hub only if you say yes: on the first start Sketchover asks once, with two equal answers, "Send statistics" or "Do not send", and nothing is sent until you answer. With your yes it sends a launch and a heartbeat every 5 minutes while it runs, with the random install ID, the app version, the OS and the architecture. Nothing else. You can change the answer in Settings, "Privacy"; turning statistics off also gives the install a new random ID.
+**Does it collect data?** No account, and nothing about what you draw. Sketchover checks for updates (sending the version, the system, the update channel and a random install ID). Usage statistics go to ProAnima Hub only if you say yes: on the first start Sketchover asks once, with two equal answers, "Send statistics" or "Do not send", and nothing is sent until you answer. With your yes it sends a launch and a heartbeat every 5 minutes while it runs, with the random install ID, the app version, the OS and the architecture. Nothing else. You can change the answer in Settings, "Privacy"; turning statistics off also gives the install a new random ID. Feedback (Settings, About, Feedback) goes to ProAnima Hub only when you press Send: your text, the reply address if you give one, the picture of the canvas if you tick it, and the version, system, language and screen name.
 
 **How do I keep a drawing?** `Ctrl+S` saves a regular PNG — it opens in any image viewer — with the canvas embedded, so `Ctrl+O` brings it back fully editable. Or `Ctrl+Shift+C` and paste it straight into the chat.
 

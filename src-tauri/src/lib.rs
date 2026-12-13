@@ -2,7 +2,9 @@
 //! анонимная статистика.
 //! О рисовании здесь ничего не знают — это целиком интерфейс в `src/`.
 
+mod about;
 mod capture;
+mod feedback;
 mod files;
 mod hotkey;
 mod keys;
@@ -37,15 +39,19 @@ struct GlobalKey {
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
     version: String,
+    /// Строка копирайта из `tauri.conf.json` (`name.copyright` бренда) — для «О программе».
+    copyright: String,
     os: &'static str,
-    lang: Option<String>,
+    /// `system` или код языка из набора бренда.
+    language: String,
     /// Главный глобальный хоткей — его показывают памятка, обучение и подсказки.
     hotkey: String,
     hotkey_ok: bool,
     /// Все глобальные хоткеи по действиям: `show`, `mode`, `hide`.
     globals: BTreeMap<&'static str, GlobalKey>,
     autostart: bool,
-    auto_update: bool,
+    updates_auto: bool,
+    updates_channel: String,
     statistics_enabled: bool,
     /// Ответил ли человек на вопрос о статистике: нет — интерфейс спросит.
     statistics_asked: bool,
@@ -73,13 +79,15 @@ fn get_settings(app: AppHandle, store: State<Store>, hotkeys: State<hotkey::Hotk
     let (hotkey, hotkey_ok) = hotkeys.status(hotkey::Action::Show);
     AppInfo {
         version: app.package_info().version.to_string(),
+        copyright: app.config().bundle.copyright.clone().unwrap_or_default(),
         os: std::env::consts::OS,
-        lang: s.lang,
+        language: s.language,
         hotkey,
         hotkey_ok,
         globals,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
-        auto_update: s.auto_update,
+        updates_auto: s.updates_auto,
+        updates_channel: s.updates_channel,
         statistics_enabled: s.statistics_enabled,
         statistics_asked: s.statistics_asked,
         keys: s.keys,
@@ -98,13 +106,13 @@ fn get_settings(app: AppHandle, store: State<Store>, hotkeys: State<hotkey::Hotk
 fn set_language(
     store: State<Store>,
     tray: State<tray::Tray>,
-    lang: Option<String>,
+    language: String,
     labels: tray::Labels,
 ) -> Result<(), String> {
-    if lang.as_deref().is_some_and(|l| !LANGS.contains(&l)) {
+    if !settings::valid_language(&language) {
         return Err("invalid".into());
     }
-    store.update(|s| s.lang = lang);
+    store.update(|s| s.language = language);
     tray.set_labels(&labels);
     Ok(())
 }
@@ -141,7 +149,90 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
 
 #[tauri::command]
 fn set_auto_update(store: State<Store>, enabled: bool) {
-    store.update(|s| s.auto_update = enabled);
+    store.update(|s| s.updates_auto = enabled);
+}
+
+/// Канал обновлений: `stable` или `beta`.
+#[tauri::command]
+fn set_update_channel(store: State<Store>, channel: String) -> Result<(), String> {
+    if !settings::CHANNELS.contains(&channel.as_str()) {
+        return Err("invalid".into());
+    }
+    store.update(|s| s.updates_channel = channel);
+    Ok(())
+}
+
+/// Обращение в ProAnima Hub. Картинка холста — PNG строкой base64, если человек отметил галочку.
+/// Ответ — номер обращения, ошибка — код (`feedback.failed`, `feedback.rate_limited`…).
+#[tauri::command]
+async fn send_feedback(
+    app: AppHandle,
+    message: String,
+    email: String,
+    image: Option<String>,
+    language: String,
+) -> Result<String, String> {
+    use base64::Engine;
+    if !LANGS.contains(&language.as_str()) {
+        return Err("feedback.invalid".into());
+    }
+    let image = match image {
+        Some(text) => Some(
+            base64::engine::general_purpose::STANDARD
+                .decode(text)
+                .map_err(|_| "feedback.file_type")?,
+        ),
+        None => None,
+    };
+    let version = app.package_info().version.to_string();
+    let form = feedback::Form {
+        message,
+        email,
+        image,
+    };
+    feedback::send(form, &version, &language).await
+}
+
+/// Ссылка «О программе» по виду (`site`, `changes`) на языке интерфейса.
+#[tauri::command]
+fn open_link(app: AppHandle, kind: String, language: String) -> Result<(), String> {
+    if !LANGS.contains(&language.as_str()) {
+        return Err("invalid".into());
+    }
+    let url = about::link(&kind, &language).ok_or("invalid")?;
+    about::open(&app, &url)
+}
+
+/// «Скопировать сведения»: версия, канал, система и язык интерфейса — в буфер обмена.
+#[tauri::command]
+fn copy_details(app: AppHandle, store: State<Store>, language: String) -> Result<(), String> {
+    if !LANGS.contains(&language.as_str()) {
+        return Err("invalid".into());
+    }
+    let version = app.package_info().version.to_string();
+    let text = about::details(&version, &store.get().updates_channel, &language);
+    about::copy(&app, text)
+}
+
+/// «Сбросить настройки»: значения по умолчанию, данные и ответы человека остаются
+/// (`Settings::reset`). Глобальные хоткеи и клавиши удержания встают сразу; интерфейс
+/// после этого перечитывает настройки.
+#[tauri::command]
+fn reset_settings(app: AppHandle, store: State<Store>, clicks: State<overlay::ClickThrough>) {
+    let fresh = store.get().reset();
+    // Сначала необязательные: на них может стоять сочетание главного по умолчанию.
+    for (action, accelerator) in [
+        (hotkey::Action::Mode, &fresh.hotkey_mode),
+        (hotkey::Action::Hide, &fresh.hotkey_hide),
+        (hotkey::Action::Show, &fresh.hotkey),
+    ] {
+        if let Err(code) = hotkey::set(&app, action, accelerator) {
+            eprintln!("Сброс: хоткей {} не встал ({code})", action.name());
+        }
+    }
+    clicks.set_hold(keys::Modifier::HOLD_DEFAULT);
+    clicks.set_tap(keys::Modifier::TAP_DEFAULT);
+    store.update(|s| *s = fresh);
 }
 
 /// Ответ на вопрос о статистике и выключатель в настройках — действует сразу.
@@ -249,6 +340,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(overlay::ClickThrough::default())
         .manage(hotkey::Hotkeys::default())
         .manage(updates::Pending::default())
@@ -289,6 +381,11 @@ pub fn run() {
             set_global_hotkey,
             set_autostart,
             set_auto_update,
+            set_update_channel,
+            open_link,
+            send_feedback,
+            copy_details,
+            reset_settings,
             set_statistics,
             set_keys,
             set_tap_key,

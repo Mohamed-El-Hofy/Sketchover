@@ -2,6 +2,7 @@
    (brand/proanima.css — копия из бренда, её обновляет scripts/brand-assets.mjs). Своих цветов
    поверхностей, текста, акцента и состояний здесь нет. Остаются только цвета содержимого:
    образцы доски (BOARDS в core/state.js) и подложка поля ввода текста на холсте.
+   Контролы повторяют компоненты бренда (FormControls, Button, Dialog, Interaction) на тех же токенах.
    Отступы — шаг 4 (--pa-space-*), иконки — набор бренда (brand/pa-icons.js): 20 px в кнопках панели,
    16 px в строках и тексте. */
 @font-face { font-family: "Inter"; src: url("brand/fonts/Inter.ttf") format("truetype"); font-weight: 100 900; font-display: block; }
@@ -9,6 +10,8 @@
 @font-face { font-family: "JetBrains Mono"; src: url("brand/fonts/JetBrainsMono.ttf") format("truetype"); font-weight: 100 800; font-display: block; }
 
 * { box-sizing: border-box; }
+/* Спрятанное спрятано, какой бы display ни стоял у элемента. */
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font: 14px var(--pa-font-body); color: var(--pa-ink); user-select: none; }
 #board { position: fixed; inset: 0; width: 100%; height: 100%; }
 body.mode-draw #board { cursor: crosshair; }
@@ -17,137 +20,254 @@ body.mode-pass #board, body.peek #board { opacity: .5; }
 /* Рамка режима рисования — состояние, а не акцент: клики сейчас берёт холст. */
 body.mode-draw::after { content: ""; position: fixed; inset: 0; border: 3px solid var(--pa-critical); opacity: .75; pointer-events: none; }
 
-/* Ширина своя, а не «половина экрана» (так считает браузер при left: 50%): иначе на 1280 px
-   панель уходила в три строки. 840 px — две ровные строки (кнопки 32 px): чем рисовать / что делать. */
+/* ---------- панель ---------- */
+/* --dock-edge — отступ панели от края экрана, за который она держится (верхний; у перетащенной
+   в нижнюю половину — нижний). От него считается, сколько места остаётся настройкам. */
 #dock {
-  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
-  width: max-content; max-width: min(840px, calc(100vw - 24px));
+  --dock-edge: 12px;
+  position: fixed; top: var(--dock-edge); left: 50%; transform: translateX(-50%); z-index: 10;
+  width: max-content; max-width: calc(100vw - 24px); max-height: calc(100vh - var(--dock-edge) - 12px);
   display: flex; flex-direction: column; align-items: center; gap: var(--pa-space-2);
 }
+#dock.moved { transform: none; }
+/* Внизу экрана настройки раскрываются над панелью. */
+#dock.low { flex-direction: column-reverse; }
 /* Правило оверлея бренда: окно прозрачное, видимая часть — карточка. Тень здесь нужна:
    она отделяет карточку от чужого окна под ней. */
-#toolbar, #settings, #help, .tour-card {
+#toolbar, #settings, #help, .tour-card, dialog.dialog {
   background: var(--pa-surface-2); color: var(--pa-ink); border: 1px solid var(--pa-line);
   border-radius: var(--pa-radius-lg); box-shadow: var(--pa-elevation-2);
 }
-/* На узком экране (ноутбук 1024–1366 px) панель переносится на вторую строку, а не уходит за края. */
-#toolbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pa-space-2) var(--pa-space-3); padding: var(--pa-space-2) var(--pa-space-3); max-width: calc(100vw - 24px); }
-#grip { cursor: grab; display: grid; place-items: center; height: 32px; color: var(--pa-muted); }
-#grip:hover { color: var(--pa-ink); }
-.group { display: flex; align-items: center; gap: var(--pa-space-1); padding-inline-end: var(--pa-space-3); border-inline-end: 1px solid var(--pa-line); }
+/* Ручка слева на всю высоту, справа две строки с общими краями: чем рисовать / что делать.
+   Вторая строка разведена к краям — режим и холст слева, вывод и окно справа, — так у каждой
+   кнопки есть постоянное место, и глаз ищет по краю, а не по ряду. На узком экране строки
+   переносятся, а не уходят за края. */
+#toolbar { flex: none; max-width: 100%; display: flex; align-items: stretch; gap: var(--pa-space-1); padding: var(--pa-space-2) var(--pa-space-3) var(--pa-space-2) var(--pa-space-1); }
+.bar-rows { min-width: 0; display: flex; flex-direction: column; gap: var(--pa-space-2); }
+.bar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--pa-space-2) var(--pa-space-3); }
+.bar-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pa-space-2) var(--pa-space-3); }
+.group { display: flex; align-items: center; gap: 2px; padding-inline-end: var(--pa-space-3); border-inline-end: 1px solid var(--pa-line); }
+/* Разделитель стоит между группами, а не в конце строки. */
+.group:last-child { padding-inline-end: 0; border-inline-end: 0; }
+/* Внутри инструментов — кучки без черты: выбор, рисование, линии и фигуры, текст, указка и ластик. */
+#tools .cluster { margin-inline-start: var(--pa-space-2); }
+#grip { cursor: grab; display: grid; place-items: center; width: 20px; border-radius: var(--pa-radius-sm); color: var(--pa-dim); touch-action: none; transition: color var(--pa-dur-fast) var(--pa-ease), background-color var(--pa-dur-fast) var(--pa-ease); }
+#grip:hover { color: var(--pa-ink); background: color-mix(in srgb, var(--pa-ink) 6%, transparent); }
+#grip.dragging { cursor: grabbing; color: var(--pa-ink); }
+
+/* ---------- кнопки ---------- */
 button {
   all: unset; box-sizing: border-box; min-width: 32px; height: 32px; padding: 0 var(--pa-space-1); display: grid; place-items: center;
   border-radius: var(--pa-radius-md); cursor: pointer; font-size: 13px; color: var(--pa-ink);
-  transition: background-color var(--pa-dur-fast) var(--pa-ease), color var(--pa-dur-fast) var(--pa-ease), transform var(--pa-dur-instant) var(--pa-ease);
+  transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease), color var(--pa-dur-fast) var(--pa-ease), transform var(--pa-dur-instant) var(--pa-ease);
 }
-button:hover { background: var(--pa-surface-4); }
-/* Нажатие по бренду: кнопка чуть сжимается, без отскока. */
-button:active { transform: scale(var(--pa-press-scale)); }
+/* Наведение по бренду: фон смешивается с цветом текста на 6%, без сдвига и тени. */
+button:hover { background: color-mix(in srgb, var(--pa-ink) 6%, transparent); }
+/* Нажатие: квадратная кнопка с иконкой сжимается до 0.92, кнопка с текстом — до 0.98, без отскока. */
+button:active { transform: scale(.92); }
+button:is(.text, .primary, .secondary, .danger, .field, #mode):active, .seg button:active { transform: scale(var(--pa-press-scale)); }
 button:focus-visible, #keys summary:focus-visible { outline: var(--pa-focus-width) solid var(--pa-accent); outline-offset: var(--pa-focus-offset); }
-/* Акцент заливает одно — выбранный инструмент. Остальное включённое (толщина, исчезающие рисунки,
-   памятка, настройки) — нейтральная плашка со знаком в цвете акцента. */
-button.active, #settings-toggle[aria-expanded="true"] { background: var(--pa-surface-4); color: var(--pa-accent); }
-button[data-tool].active { background: var(--pa-accent); color: var(--pa-on-accent); }
+button:disabled { background: color-mix(in srgb, var(--pa-ink) 6%, transparent); color: var(--pa-dim); box-shadow: none; cursor: not-allowed; transform: none; }
+/* Акцент на панели один — выбранный инструмент (бренд, Icons и Interaction: выбор — заливка акцентом).
+   Остальное включённое (исчезающие рисунки, памятка, открытые настройки) — нейтральная плашка,
+   как выбранный сегмент: иначе акцент горел бы в пяти местах и ничего не выделял. */
+button.active, #settings-toggle[aria-expanded="true"] { background: var(--pa-surface-3); color: var(--pa-ink); box-shadow: inset 0 0 0 1px var(--pa-line-strong); }
+button[data-tool].active { background: var(--pa-accent); color: var(--pa-on-accent); box-shadow: none; }
 .pa-ui-icon { flex: none; }
-/* Образцы цветов рисования — содержимое: цвет задаёт core/state.js. Выбранный — в кольце с зазором,
-   так кольцо видно и вокруг белого. */
-button.swatch { min-width: 24px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
-/* Тонкий контур у каждого образца: почти чёрный на тёмной панели и белый на светлой иначе не видны. */
-button.swatch { box-shadow: inset 0 0 0 1px var(--pa-line-strong); }
-button.swatch.active { border-color: var(--pa-ink); background-clip: padding-box; box-shadow: inset 0 0 0 2px var(--pa-surface-2), inset 0 0 0 3px var(--pa-line-strong); }
-button.width i { display: block; width: 20px; background: currentColor; border-radius: var(--pa-radius-sm); }
+/* Образцы цветов рисования — содержимое: цвет задаёт core/state.js. Стоят плотно, одной палитрой.
+   Выбранный — в кольце с зазором, так кольцо видно и вокруг белого. Тонкий контур у каждого:
+   почти чёрный на тёмной панели иначе не виден. */
+/* Кружок 18 px, нажимается вся клетка 26 px; кольцо выбора — в прозрачной рамке, с зазором 1 px. */
+#colors { gap: 0; }
+button.swatch { min-width: 26px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 4px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--pa-line-strong); }
+button.swatch:hover { outline: 2px solid color-mix(in srgb, var(--pa-ink) 25%, transparent); outline-offset: -3px; }
+button.swatch.active { outline: 2px solid var(--pa-ink); outline-offset: -3px; }
+button.swatch:focus-visible { outline: var(--pa-focus-width) solid var(--pa-accent); outline-offset: -3px; }
+/* Толщина — один сегмент (pa-seg бренда): лунка, выбранное — приподнятая плашка. */
+#widths { display: flex; gap: 2px; padding: 2px; background: var(--pa-surface-1); border: 1px solid var(--pa-line); border-radius: var(--pa-radius-md); }
+button.width { min-width: 30px; height: 26px; border-radius: 6px; color: var(--pa-muted); }
+button.width:hover { color: var(--pa-ink); }
+button.width.active { background: var(--pa-surface-3); color: var(--pa-ink); box-shadow: var(--pa-elevation-1); }
+button.width i { display: block; width: 18px; background: currentColor; border-radius: var(--pa-radius-sm); }
 /* Кнопка доски показывает цвет самой доски — те же значения, что BOARDS в core/state.js. */
 #board-btn[data-board="white"] { background: #fff; color: #111; }
 #board-btn[data-board="black"] { background: #1e2127; color: #fff; box-shadow: inset 0 0 0 1px var(--pa-line-strong); }
-/* Цвет режима — состояние и всегда со словом: красный — клики берёт холст, зелёный — окна под ним. */
-#mode { display: flex; align-items: center; gap: var(--pa-space-2); padding: 0 var(--pa-space-3); font-weight: 600; background: var(--pa-critical); color: var(--pa-on-accent); }
-body.mode-pass #mode { background: var(--pa-success); }
-#mode:hover { background: color-mix(in srgb, var(--pa-critical) 86%, var(--pa-ink)); }
-body.mode-pass #mode:hover { background: color-mix(in srgb, var(--pa-success) 86%, var(--pa-ink)); }
-/* Есть обновление — точка-ядро в акценте продукта. */
-#settings-toggle.has-update::after { content: ""; position: absolute; width: 8px; height: 8px; margin: -16px -16px 0 0; border-radius: 50%; background: var(--pa-accent); }
+/* Режим — главный статус (StatusBadge бренда, мягкий вес): заливка тоном, рамка, знак и слово.
+   Красный — клики берёт холст, зелёный — окна под ним. Цвет только подкрепляет слово. */
+#mode {
+  --tone: var(--pa-critical);
+  display: flex; align-items: center; justify-content: center; gap: var(--pa-space-2); padding: 0 var(--pa-space-3); font-weight: 600;
+  color: color-mix(in srgb, var(--tone) 76%, var(--pa-ink)); background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+}
+body.mode-pass #mode { --tone: var(--pa-success); }
+#mode:hover { background: color-mix(in srgb, var(--tone) 22%, transparent); }
+.mode-labels { display: grid; }
+.mode-labels > span { grid-area: 1 / 1; }
+.mode-labels > .off { visibility: hidden; }
+/* Есть обновление — точка-ядро в акценте продукта; зазор отделяет её от шестерёнки. */
+#settings-toggle { position: relative; }
+#settings-toggle.has-update::after { content: ""; position: absolute; top: 3px; inset-inline-end: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--pa-accent); box-shadow: 0 0 0 2px var(--pa-surface-2); }
+/* Кнопка с текстом без рамки: действие в строке настроек и в карточке. */
+button.text { height: 28px; padding: 0 var(--pa-space-2); color: var(--pa-accent); font-weight: 500; }
+button.primary, button.secondary, button.danger { height: 32px; padding: 0 var(--pa-space-4); font-weight: 500; white-space: nowrap; }
+button.primary { background: var(--pa-accent); color: var(--pa-on-accent); box-shadow: inset 0 1px 0 var(--pa-highlight); }
+button.primary:hover { background: color-mix(in srgb, var(--pa-accent) 86%, var(--pa-ink)); }
+button.secondary { border: 1px solid var(--pa-line-strong); }
+button.danger { color: var(--pa-critical); border: 1px solid var(--pa-critical); }
+button.danger:hover { background: color-mix(in srgb, var(--pa-critical) 10%, transparent); }
+button.primary:disabled { background: color-mix(in srgb, var(--pa-ink) 6%, transparent); color: var(--pa-dim); }
+/* Короткое ожидание в кнопке: знак крутится на месте подписи, ширина кнопки не меняется. */
+.spin { animation: spin var(--pa-dur-loop) linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+button .spin { display: none; }
+button.busy, button.busy:disabled { position: relative; color: transparent; }
+button.busy .spin { display: block; position: absolute; inset: 0; margin: auto; color: var(--pa-ink); }
 
-/* Со списком клавиш панель бывает выше экрана — прокручивается сама. */
-#settings { width: min(380px, calc(100vw - 24px)); padding: var(--pa-space-3) var(--pa-space-4); font-size: 13px; display: flex; flex-direction: column; gap: var(--pa-space-2); max-height: calc(100vh - 90px); overflow-y: auto; }
-#settings[hidden] { display: none; }
+/* ---------- подсказка ---------- */
+/* Появляется через 400 мс (ui/tooltip.js) за --pa-dur-base, уходит сразу. */
+#tip {
+  position: fixed; z-index: 60; display: flex; align-items: center; gap: var(--pa-space-2); width: max-content; max-width: 300px;
+  padding: 5px var(--pa-space-2); font: 500 12px/1.35 var(--pa-font-body); color: var(--pa-ink); background: var(--pa-surface-4);
+  border: 1px solid var(--pa-line-strong); border-radius: var(--pa-radius-sm); box-shadow: var(--pa-elevation-2);
+  pointer-events: none; animation: tip-in var(--pa-dur-base) var(--pa-ease-enter);
+}
+@keyframes tip-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* ---------- настройки ---------- */
+/* Занимают место, что осталось под панелью (над ней — у панели внизу экрана), и прокручиваются сами.
+   Появление — диалект Daily: окна поверх встают на место без проезда, только проявляются. */
+#settings {
+  flex: 0 1 auto; min-height: 0; width: min(380px, 100%); padding: var(--pa-space-4); font-size: 13px; line-height: 1.4;
+  display: flex; flex-direction: column; gap: var(--pa-space-2); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--pa-line-strong) transparent;
+  animation: pop-in var(--pa-dur-fast) var(--pa-ease-enter);
+}
+@keyframes pop-in { from { opacity: 0; } }
+/* Строки не сжимаются под высоту панели — она прокручивается. */
+#settings > * { flex: none; }
 /* Метки — JetBrains Mono, верхний регистр, разрядка. Запасной шрифт — как у текста, а не моноширинный:
    подписи переведены на 11 языков, и иероглифам, арабскому и хинди моноширинная замена не идёт. */
-#settings h3, #help h3, #keys h4.keys-heading { font: 500 11px/1.3 "JetBrains Mono", var(--pa-font-body); text-transform: uppercase; letter-spacing: .08em; color: var(--pa-muted); }
+#settings h3, #help h3, #keys h4.keys-heading, .label { margin: 0; font: 500 11px/1.3 "JetBrains Mono", var(--pa-font-body); text-transform: uppercase; letter-spacing: .08em; color: var(--pa-muted); }
 /* Арабское письмо слитное: разрядка разорвала бы слова. */
-[dir="rtl"] h3, [dir="rtl"] h4 { letter-spacing: 0; }
-#settings h3 { margin: var(--pa-space-2) 0 0; }
-#settings .row { display: flex; align-items: center; justify-content: space-between; gap: var(--pa-space-3); min-height: 28px; }
-#settings .row[hidden] { display: none; }
-#settings .check { justify-content: flex-start; cursor: pointer; }
-#settings input[type="checkbox"] { margin: 0; width: 16px; height: 16px; accent-color: var(--pa-accent); }
-#settings select { height: 28px; background: var(--pa-surface-1); color: var(--pa-ink); border: 1px solid var(--pa-line-strong); border-radius: var(--pa-radius-md); padding: 0 var(--pa-space-2); font: inherit; cursor: pointer; transition: border-color var(--pa-dur-fast) var(--pa-ease); }
-#settings select:hover { border-color: color-mix(in srgb, var(--pa-ink) 40%, transparent); }
-#settings select:focus-visible, #settings input[type="checkbox"]:focus-visible { outline: var(--pa-focus-width) solid var(--pa-accent); outline-offset: var(--pa-focus-offset); }
-#settings button { height: 28px; }
-#settings button.field { background: var(--pa-surface-1); border: 1px solid var(--pa-line-strong); padding: 0 var(--pa-space-3); min-width: 120px; }
-#settings button.field:hover { background: var(--pa-surface-4); }
-#settings button.field.recording { outline: var(--pa-focus-width) solid var(--pa-accent); }
-#settings button.text { color: var(--pa-accent); padding: 0 var(--pa-space-2); }
-#settings button.danger { color: var(--pa-critical); align-self: flex-start; padding: 0; }
-#settings button.danger:hover { background: none; text-decoration: underline; }
-#settings progress { width: 100%; height: 6px; accent-color: var(--pa-accent); }
-#settings .error { margin: 0; color: var(--pa-warning); font-size: 12px; }
+[dir="rtl"] :is(h3, h4, .label) { letter-spacing: 0; }
+/* Раздел отделён линией: в компактной панели шесть разделов подряд иначе сливаются. */
+#settings > h3, #keys { margin-top: var(--pa-space-2); padding-top: var(--pa-space-3); border-top: 1px solid var(--pa-line); }
+#settings > h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#settings .row { display: flex; align-items: center; justify-content: space-between; gap: var(--pa-space-3); min-height: 32px; }
+#settings label.row { cursor: pointer; }
+.row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #settings .hint { margin: 0; font-size: 12px; color: var(--pa-muted); }
-#settings .about { display: grid; grid-template-columns: auto 1fr; gap: var(--pa-space-1) var(--pa-space-3); margin: 0; }
-#settings .about dt { color: var(--pa-muted); }
-#settings .about dd { margin: 0; }
-#settings .selectable { user-select: text; }
-#keys summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; list-style: none; border-radius: var(--pa-radius-sm); }
+/* Плашка наведения шире текста, а сам текст стоит в одну линию с подписями строк. */
+#settings > button.text { align-self: flex-start; margin-inline-start: calc(-1 * var(--pa-space-2)); }
+#quit { display: flex; gap: var(--pa-space-2); color: var(--pa-ink); }
+/* Переключатель — то, что действует сразу (pa-toggle бренда). */
+.switch { appearance: none; flex: none; margin: 0; position: relative; width: 36px; height: 20px; border-radius: 10px; background: var(--pa-surface-4); border: 1px solid var(--pa-line-strong); cursor: pointer; transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease); }
+.switch::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--pa-muted); transition: transform var(--pa-dur-fast) var(--pa-ease), background-color var(--pa-dur-fast) var(--pa-ease); }
+.switch:hover { border-color: color-mix(in srgb, var(--pa-ink) 40%, transparent); }
+.switch:checked { background: var(--pa-accent); border-color: transparent; }
+.switch:checked::after { transform: translateX(16px); background: var(--pa-on-accent); }
+[dir="rtl"] .switch:checked::after { transform: translateX(-16px); }
+/* Список (pa-select): своя стрелка из набора иконок вместо системной. */
+.select { position: relative; display: inline-flex; flex: none; }
+.select select { appearance: none; height: 32px; min-width: 180px; padding-block: 0; padding-inline: var(--pa-space-3) var(--pa-space-6); background: var(--pa-surface-1); color: var(--pa-ink); border: 1px solid var(--pa-line-strong); border-radius: var(--pa-radius-md); font: inherit; cursor: pointer; transition: border-color var(--pa-dur-fast) var(--pa-ease); }
+.select select:hover { border-color: color-mix(in srgb, var(--pa-ink) 40%, transparent); }
+.select-icon { position: absolute; top: 50%; inset-inline-end: var(--pa-space-2); translate: 0 -50%; display: grid; color: var(--pa-muted); pointer-events: none; }
+.select select:focus-visible, .switch:focus-visible, .check:focus-visible { outline: var(--pa-focus-width) solid var(--pa-accent); outline-offset: var(--pa-focus-offset); }
+/* Сегменты (pa-seg): два–четыре коротких варианта. */
+.seg { display: inline-flex; flex: none; gap: 2px; padding: 2px; background: var(--pa-surface-1); border: 1px solid var(--pa-line); border-radius: var(--pa-radius-md); }
+.seg button { min-width: 0; height: 28px; padding: 0 var(--pa-space-3); border-radius: 6px; color: var(--pa-muted); font-weight: 500; transition: background-color var(--pa-dur-fast) var(--pa-ease), color var(--pa-dur-fast) var(--pa-ease), box-shadow var(--pa-dur-fast) var(--pa-ease), transform var(--pa-dur-instant) var(--pa-ease); }
+.seg button:hover { background: none; color: var(--pa-ink); }
+.seg button[aria-pressed="true"] { background: var(--pa-surface-3); color: var(--pa-ink); box-shadow: var(--pa-elevation-1); }
+/* Вопрос перед сбросом: что вернётся и что пропадёт; опасная кнопка — последней. */
+.confirm { display: flex; flex-direction: column; gap: var(--pa-space-3); padding: var(--pa-space-3); background: var(--pa-surface-1); border: 1px solid var(--pa-line); border-radius: var(--pa-radius-md); }
+.confirm p { margin: 0; }
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--pa-space-2); }
+.confirm-actions button { height: 28px; }
+/* Обновление: состояние с знаком ожидания, тонкая полоса загрузки (pa-progress). */
+#update-status { display: flex; align-items: center; gap: var(--pa-space-2); min-width: 0; }
+.progress { flex: none; height: 2px; background: var(--pa-line); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--pa-accent); transition: width var(--pa-dur-base) var(--pa-ease); }
+.progress.indeterminate i { width: 40%; animation: progress-run var(--pa-dur-loop) var(--pa-ease-move) infinite; }
+@keyframes progress-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+#settings .error { margin: 0; color: var(--pa-warning); font-size: 12px; }
+.error:empty { display: none; }
+#settings .notes { white-space: pre-wrap; max-height: 160px; overflow-y: auto; user-select: text; scrollbar-width: thin; scrollbar-color: var(--pa-line-strong) transparent; }
+/* «О программе»: иконка 56, имя, версия моноширинным, копирайт, ряд ссылок. */
+.about { display: flex; align-items: center; gap: var(--pa-space-3); }
+.about img { flex: none; }
+.about-name { font: 600 17px/1.35 var(--pa-font-display); }
+.about-by { font: 400 12px/1 var(--pa-font-body); color: var(--pa-muted); }
+.about-version { font: 500 12px/1.5 var(--pa-font-mono); color: var(--pa-muted); }
+.about-links { display: flex; flex-wrap: wrap; gap: 0 var(--pa-space-1); margin-inline-start: calc(-1 * var(--pa-space-2)); }
+/* Клавиши: раздел раскрывается, заголовок — как у остальных разделов, со стрелкой. */
+#keys summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: var(--pa-space-2); list-style: none; border-radius: var(--pa-radius-sm); }
 #keys summary::-webkit-details-marker { display: none; }
-/* Стрелка — видно, что раздел раскрывается. */
-#keys .chevron { display: grid; margin-inline-start: auto; color: var(--pa-muted); transition: transform var(--pa-dur-base) var(--pa-ease); }
+#keys summary:hover h3, #keys summary:hover .chevron { color: var(--pa-ink); }
+#keys .chevron { display: grid; color: var(--pa-muted); transition: transform var(--pa-dur-base) var(--pa-ease), color var(--pa-dur-fast) var(--pa-ease); }
 #keys[open] .chevron { transform: rotate(90deg); }
 #settings[dir="rtl"] #keys:not([open]) .chevron { transform: scaleX(-1); }
 /* Клавиши — латиница и знаки: в арабском (справа налево) «Alt + `» иначе читалось бы как «` + Alt». */
-kbd, #settings button.field, #modifier-list select { direction: ltr; unicode-bidi: isolate; }
+kbd, button.field, #modifier-list select { direction: ltr; unicode-bidi: isolate; }
 /* Плашка клавиши — как .pa-kbd бренда: контур с утолщённым низом. */
 kbd { font: 500 11px/1.3 var(--pa-font-mono); color: var(--pa-ink); padding: 1px 5px; border: 1px solid var(--pa-line-strong); border-bottom-width: 2px; border-radius: var(--pa-radius-sm); background: var(--pa-surface-3); white-space: nowrap; }
 body.settings-open #help { display: none; }
 #keys h4 { margin: var(--pa-space-3) 0 var(--pa-space-1); font-size: 11px; font-weight: 600; color: var(--pa-muted); }
-#keys h4.keys-heading { margin-top: var(--pa-space-4); }
-#modifier-list[hidden] { display: none; }
-/* Сочетание сохранено, но его держит другая программа. */
-#settings button.field.key.warn { outline: var(--pa-focus-width) solid var(--pa-warning); }
-#settings .key-row { min-height: 26px; }
+#keys h4.keys-heading { margin: var(--pa-space-4) 0 var(--pa-space-1); }
+#keys summary + .error + h4.keys-heading, #keys summary + h4.keys-heading { margin-top: var(--pa-space-2); }
+#settings .key-row { min-height: 30px; }
 /* Подпись переносится, а не обрезается: «Удерживать — мышь окнам под холстом» должна читаться целиком. */
-#settings .key-label { flex: 1; min-width: 0; line-height: 1.25; display: flex; align-items: center; gap: var(--pa-space-2); }
+.key-label { flex: 1; min-width: 0; line-height: 1.25; display: flex; align-items: center; gap: var(--pa-space-2); }
 .key-swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px var(--pa-line); }
-#settings button.field.key { min-width: 110px; height: 26px; }
-#settings button.key-reset { min-width: 24px; height: 24px; padding: 0; color: var(--pa-muted); }
-#settings button.key-reset:hover { color: var(--pa-ink); }
-#settings button.key-reset[hidden] { display: none; }
+/* Поле записи сочетания: клавиши моноширинным, как на плашках. */
+button.field { min-width: 110px; height: 26px; padding: 0 var(--pa-space-3); background: var(--pa-surface-1); border: 1px solid var(--pa-line-strong); font: 500 12px/1 var(--pa-font-mono); }
+button.field:hover { background: var(--pa-surface-1); border-color: color-mix(in srgb, var(--pa-ink) 40%, transparent); }
+button.field.recording { font-family: var(--pa-font-body); outline: var(--pa-focus-width) solid var(--pa-accent); outline-offset: var(--pa-focus-offset); }
+/* Сочетание сохранено, но его держит другая программа. */
+button.field.warn { border-color: var(--pa-warning); color: var(--pa-warning); }
+#modifier-list .select select { min-width: 110px; height: 26px; }
+button.key-reset { min-width: 24px; height: 24px; padding: 0; color: var(--pa-muted); }
+button.key-reset:hover { color: var(--pa-ink); }
+#keys-reset { margin-top: var(--pa-space-2); margin-inline-start: calc(-1 * var(--pa-space-2)); }
 
-/* Памятка лежит поверх чужого окна и не ловит мышь; слегка просвечивает, чтобы не закрывать работу. */
+/* ---------- памятка ---------- */
+/* Лежит поверх чужого окна и не ловит мышь; слегка просвечивает, чтобы не закрывать работу.
+   Стоит по центру места под панелью инструментов: на невысоком экране (ноутбук 1366 × 768 и ниже)
+   середина экрана пришлась бы на панель. Строка — как в меню: действие слева, клавиши справа. */
 #help {
-  position: fixed; right: 12px; top: 50%; transform: translateY(-50%); z-index: 9; width: 260px;
-  padding: var(--pa-space-3); font-size: 12px; opacity: .9;
-  display: flex; flex-direction: column; gap: var(--pa-space-1); pointer-events: none;
+  position: fixed; right: 12px; top: 116px; bottom: 12px; height: fit-content; max-height: calc(100vh - 128px); margin-block: auto;
+  z-index: 9; width: max-content; min-width: 280px; max-width: min(380px, calc(100vw - 24px)); overflow: hidden;
+  padding: var(--pa-space-3) var(--pa-space-4); font-size: 12px; line-height: 1.35; opacity: .92;
+  display: flex; flex-direction: column; gap: 5px; pointer-events: none;
 }
-#help[hidden], body.mode-pass #help, body.peek #help { display: none; }
-#help h3 { margin: 0 0 var(--pa-space-1); }
+body.mode-pass #help, body.peek #help { display: none; }
+#help h3 { margin-bottom: var(--pa-space-1); }
 #help h4 { margin: var(--pa-space-1) 0 0; font-size: 11px; font-weight: 600; color: var(--pa-muted); }
-#help .help-row { display: flex; gap: var(--pa-space-2); align-items: baseline; }
-#help .help-row kbd { flex: none; min-width: 84px; }
-#help .help-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--pa-space-1); }
-#help .help-tool { display: flex; gap: var(--pa-space-1); align-items: center; justify-content: center; padding: var(--pa-space-1) 0; border-radius: var(--pa-radius-sm); background: var(--pa-surface-3); }
-#help .help-tool kbd { border: 0; padding: 0; background: none; color: var(--pa-muted); }
+.help-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pa-space-3); }
+.help-keys { flex: none; display: flex; align-items: baseline; gap: var(--pa-space-1); }
+.help-or { color: var(--pa-dim); }
+.help-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--pa-space-1); margin-bottom: var(--pa-space-1); }
+.help-tool { display: flex; gap: var(--pa-space-1); align-items: center; justify-content: center; padding: var(--pa-space-1) 0; border-radius: var(--pa-radius-sm); background: var(--pa-surface-3); }
+.help-tool kbd { border: 0; padding: 0; background: none; color: var(--pa-muted); }
 
 #shot { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 20; cursor: crosshair; }
-#shot[hidden] { display: none; }
 body.shooting #dock, body.shooting #help { display: none; }
-/* Тост: поверхность меню и тостов, появление по правилу бренда — снизу на pa-move-toast. */
+
+/* ---------- тост ---------- */
+/* Поверхность меню и тостов; появление по правилу бренда — снизу на pa-move-toast, уход — только
+   прозрачность. Точка-ядро несёт тон: подсказка, итог, занятое, ошибка (ui/toast.js). */
 #toast {
-  position: fixed; left: 0; right: 0; bottom: 32px; z-index: 30; width: fit-content; max-width: 80vw; margin-inline: auto;
-  padding: var(--pa-space-2) var(--pa-space-4); font-size: 13px; color: var(--pa-ink); background: var(--pa-surface-3);
+  position: fixed; left: 0; right: 0; bottom: 32px; z-index: 30; width: fit-content; max-width: min(560px, 80vw); margin-inline: auto;
+  display: flex; align-items: baseline; gap: var(--pa-space-2);
+  padding: var(--pa-space-2) var(--pa-space-4); font-size: 13px; line-height: 1.45; color: var(--pa-ink); background: var(--pa-surface-3);
   border: 1px solid var(--pa-line); border-radius: var(--pa-radius-lg); box-shadow: var(--pa-elevation-2);
   pointer-events: none; animation: toast-in var(--pa-dur-base) var(--pa-ease-enter);
 }
-#toast[hidden] { display: none; }
+#toast::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pa-accent); }
+#toast[data-tone="success"]::before { background: var(--pa-success); }
+#toast[data-tone="warning"]::before { background: var(--pa-warning); }
+#toast[data-tone="error"]::before { background: var(--pa-critical); }
+#toast.leaving { opacity: 0; transition: opacity var(--pa-dur-fast) var(--pa-ease-exit); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(var(--pa-move-toast)); } }
 
 /* Поле ввода стоит прямо на чужом экране. Шрифт и цвет текста — как у рисунка на холсте (core/shapes.js),
@@ -158,6 +278,15 @@ body.shooting #dock, body.shooting #help { display: none; }
   font-family: system-ui, sans-serif; line-height: 1.25; user-select: text; text-align: left;
 }
 
+/* ---------- карточки: обучение и окна ---------- */
+.tour-card, dialog.dialog { padding: var(--pa-space-5); font-size: 14px; line-height: 1.5; box-shadow: var(--pa-elevation-3); }
+:is(.tour-card, dialog.dialog) h3 { margin: 0 0 var(--pa-space-2); font: 600 17px/1.35 var(--pa-font-display); }
+:is(.tour-card, dialog.dialog) p { margin: 0 0 var(--pa-space-3); }
+:is(.tour-card, dialog.dialog) p.note { font-size: 12px; color: var(--pa-muted); }
+/* Кнопки справа, главная — последней (Dialog бренда). */
+.card-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--pa-space-2); margin-top: var(--pa-space-4); }
+.card-actions button { flex: none; height: 36px; padding: 0 var(--pa-space-4); font-weight: 500; white-space: nowrap; }
+
 /* Обучение. «Окно» вокруг элемента — тень на весь экран: плавно перетекает между шагами. */
 #tour { position: fixed; inset: 0; z-index: 50; }
 .tour-spot {
@@ -166,6 +295,7 @@ body.shooting #dock, body.shooting #help { display: none; }
   transition: left var(--pa-dur-reveal) var(--pa-ease-move), top var(--pa-dur-reveal) var(--pa-ease-move),
     width var(--pa-dur-reveal) var(--pa-ease-move), height var(--pa-dur-reveal) var(--pa-ease-move);
 }
+/* Кольцо расходится от цели — нота бренда «кольцо». */
 .tour-spot::after {
   content: ""; position: absolute; inset: -6px; border-radius: var(--pa-radius-lg); border: 2px solid var(--pa-accent);
   animation: tour-pulse var(--pa-dur-loop) var(--pa-ease) infinite;
@@ -174,36 +304,55 @@ body.shooting #dock, body.shooting #help { display: none; }
 .tour-spot.empty::after { display: none; }
 @keyframes tour-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.12); } }
 .tour-card {
-  position: fixed; box-sizing: border-box; width: min(340px, calc(100vw - 24px)); padding: var(--pa-space-4);
-  box-shadow: var(--pa-elevation-3); font-size: 14px; line-height: 1.45;
+  position: fixed; width: min(360px, calc(100vw - 24px));
   transition: left var(--pa-dur-reveal) var(--pa-ease-move), top var(--pa-dur-reveal) var(--pa-ease-move);
 }
 /* Видна и без анимации: если она не проиграется, карточка не пропадёт за затемнением. */
-.tour-card.show { animation: tour-in var(--pa-dur-base) var(--pa-ease-enter); }
-@keyframes tour-in { from { opacity: 0; transform: translateY(var(--pa-move-enter)); } }
-.tour-card h3 { margin: 0 0 var(--pa-space-2); font: 600 17px/1.35 var(--pa-font-display); }
-.tour-card p { margin: 0 0 var(--pa-space-4); }
+.tour-card.show { animation: pop-in var(--pa-dur-base) var(--pa-ease-enter); }
+.tour-logo { display: block; width: 56px; height: 56px; margin-bottom: var(--pa-space-3); }
+/* Место под крестик в углу. */
+.tour-card h3 { padding-inline-end: var(--pa-space-5); }
 /* Иконка кнопки внутри текста шага. */
 .tour-card p .pa-ui-icon { vertical-align: -3px; }
-.tour-step { display: block; margin-bottom: var(--pa-space-1); font-size: 11px; color: var(--pa-muted); }
-.tour-actions { display: flex; align-items: center; gap: var(--pa-space-2); }
-.tour-gap { flex: 1; }
-.tour-card button { flex: none; padding: 0 var(--pa-space-3); font-weight: 500; white-space: nowrap; }
-.tour-card button.primary { background: var(--pa-accent); color: var(--pa-on-accent); box-shadow: inset 0 1px 0 var(--pa-highlight); }
-.tour-card button.primary:hover { background: color-mix(in srgb, var(--pa-accent) 86%, var(--pa-ink)); }
-.tour-card button.text { color: var(--pa-accent); }
-.tour-card button.tour-skip { padding: 0; color: var(--pa-muted); }
-.tour-card button.tour-skip:hover { background: none; color: var(--pa-ink); }
-/* Вопрос о статистике: карточка обучения посреди затемнения, два равных ответа. */
-#consent { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--pa-scrim); }
-#consent .tour-card { position: static; width: min(400px, calc(100vw - 24px)); outline: none; }
-.tour-card p.consent-note { font-size: 12px; color: var(--pa-muted); }
+.tour-card button.tour-close { position: absolute; top: var(--pa-space-2); inset-inline-end: var(--pa-space-2); min-width: 28px; height: 28px; padding: 0; color: var(--pa-muted); }
+.tour-card button.tour-close:hover { color: var(--pa-ink); }
+/* Точки-ядра: пройденные и текущая залиты акцентом. */
+.tour-dots { display: flex; gap: 6px; margin-inline-end: auto; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--pa-line-strong); }
+.tour-dots i.done { background: var(--pa-accent); }
+.tour-card button.tour-skip { margin-inline: calc(-1 * var(--pa-space-4)) auto; color: var(--pa-muted); }
+.tour-card button.tour-skip:hover { color: var(--pa-ink); }
+
+/* Окна (согласие, обратная связь) — <dialog>: затемнение и удержание фокуса даёт браузер. */
+dialog.dialog { width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin: auto; overflow-y: auto; outline: none; animation: pop-in var(--pa-dur-base) var(--pa-ease-enter); }
+dialog.dialog::backdrop { background: var(--pa-scrim); animation: pop-in var(--pa-dur-base) var(--pa-ease-enter); }
+dialog.feedback { width: min(440px, calc(100vw - 24px)); }
+/* Вопрос о статистике: два равных ответа. */
 .consent-actions { flex-wrap: wrap; }
-.tour-card button.consent-answer { flex: 1 1 140px; background: var(--pa-surface-4); color: var(--pa-ink); }
-.tour-card button.consent-answer:hover { background: color-mix(in srgb, var(--pa-surface-4) 80%, var(--pa-ink)); }
+/* Ширина — по подписи: на языках с длинными словами кнопки встают одна под другой. */
+.consent-actions button { flex: 1 1 auto; }
+/* Поля (pa-input): подпись сверху, высота 38, фокус — обводка акцентом. */
+.form-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--pa-space-3); }
+.form-field textarea, .form-field input {
+  width: 100%; margin: 0; padding: var(--pa-space-2) var(--pa-space-3); font: 14px/1.45 var(--pa-font-body); color: var(--pa-ink);
+  background: var(--pa-surface-1); border: 1px solid var(--pa-line-strong); border-radius: var(--pa-radius-md); user-select: text;
+  transition: border-color var(--pa-dur-fast) var(--pa-ease);
+}
+.form-field input { height: 38px; }
+.form-field textarea { display: block; resize: vertical; min-height: 96px; max-height: 40vh; }
+.form-field :is(textarea, input):hover { border-color: color-mix(in srgb, var(--pa-ink) 40%, transparent); }
+.form-field :is(textarea, input):focus-visible { outline: var(--pa-focus-width) solid var(--pa-accent); outline-offset: 0; border-color: transparent; }
+.form-field input[aria-invalid="true"] { border-color: var(--pa-critical); }
+/* Галочка (pa-check) — для формы с кнопкой отправки; подпись справа, кликабельна вся строка. */
+.check-row { display: flex; align-items: center; gap: var(--pa-space-2); margin-bottom: var(--pa-space-3); font-size: 13px; cursor: pointer; }
+.check { appearance: none; flex: none; margin: 0; width: 16px; height: 16px; display: inline-grid; place-items: center; background: var(--pa-surface-1); border: 1px solid var(--pa-line-strong); border-radius: var(--pa-radius-sm); cursor: pointer; transition: background-color var(--pa-dur-fast) var(--pa-ease), border-color var(--pa-dur-fast) var(--pa-ease); }
+.check:hover { border-color: color-mix(in srgb, var(--pa-ink) 40%, transparent); }
+.check:checked { background: var(--pa-accent); border-color: transparent; }
+.check:checked::after { content: ""; width: 8px; height: 4px; border: solid var(--pa-on-accent); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+dialog.dialog p.error { font-size: 13px; color: var(--pa-critical); }
+
+/* Уменьшенное движение: состояния меняются сразу, циклы стоят. */
 @media (prefers-reduced-motion: reduce) {
-  button, #settings select, #keys .chevron, .tour-spot, .tour-card { transition: none; }
-  button:active { transform: none; }
-  .tour-spot::after { animation: none; }
-  .tour-card.show, #toast { animation: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  button:active, .seg button:active { transform: none; }
 }

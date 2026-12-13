@@ -238,9 +238,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_window_event({
             let app = app.clone();
             move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    hide(&app);
+                match event {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        hide(&app);
+                    }
+                    // Знак в трее — под цвет панели задач (`tray.rs`).
+                    tauri::WindowEvent::ThemeChanged(_) => crate::tray::refresh_icon(&app),
+                    _ => {}
                 }
             }
         });

@@ -8,6 +8,8 @@ import { formatCombo, formatModifier } from './keys.js';
 const GENERAL = [
   { id: 'pass', label: 'toolbar.mode', keys: ['Escape'] },
   { id: 'help', label: 'toolbar.help', keys: ['F1'] },
+  // Ctrl+, / Cmd+, — настройки, как во всех продуктах ProAnima (set-shortcut).
+  { id: 'settings', label: 'toolbar.settings', keys: ['Mod+Comma'] },
   { id: 'shot', label: 'toolbar.shot', keys: ['KeyS'] },
   { id: 'fade', label: 'toolbar.fade', keys: ['KeyF'] },
   // Как в ZoomIt: W — белая доска, K — тёмная (blacKboard).
@@ -61,7 +63,10 @@ export const actionFor = (combo) => byCombo.get(combo);
 export const combosOf = (id) => bindings[id] ?? [];
 export const isDefault = (id) => combosOf(id).join(',') === (defaults[id] ?? []).join(',');
 
-/** Клавиши действия для подсказок: «Ctrl + Y / Ctrl + Shift + Z», «—», если нет. */
+/** Клавиши действия списком — каждая своей плашкой в подсказке кнопки. */
+export const keysList = (id) => combosOf(id).map(formatCombo);
+
+/** Клавиши действия одной строкой: «Ctrl + Y / Ctrl + Shift + Z», «—», если нет. */
 export const keysText = (id) => combosOf(id).map(formatCombo).join(' / ') || '—';
 
 // Для памятки и обучения — первая клавиша действия: вторые («Ctrl + Shift + Z» для повтора) не помещаются.

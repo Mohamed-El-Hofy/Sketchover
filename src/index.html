@@ -10,78 +10,126 @@
   <canvas id="board"></canvas>
   <textarea id="editor" hidden spellcheck="false"></textarea>
   <div id="dock">
-    <div id="toolbar">
-      <span id="grip" data-i18n-title="toolbar.grip" data-icon="grip-horizontal" data-icon-size="20"></span>
-      <div id="tools" class="group"></div>
-      <div id="colors" class="group"></div>
-      <div id="widths" class="group"></div>
-      <div class="group">
-        <button id="fade-btn" data-i18n-title="toolbar.fade" data-icon="timer" data-icon-size="20"></button>
-        <button id="board-btn" data-i18n-title="toolbar.board" data-icon="presentation" data-icon-size="20"></button>
+    <!-- Ручка на всю высоту слева, справа две строки. Первая — чем рисовать: инструменты,
+         цвет, толщина. Вторая — что делать: слева режим и холст (отмена, исчезающие рисунки,
+         доска), справа то, что уводит рисунок наружу (снимок, буфер, файл), и окно программы. -->
+    <div id="toolbar" role="toolbar" aria-label="Sketchover" data-tip-anchor>
+      <span id="grip" aria-hidden="true" data-i18n-tip="toolbar.grip" data-icon="ellipsis-vertical" data-icon-size="20"></span>
+      <div class="bar-rows">
+        <div class="bar-row">
+          <div id="tools" class="group" role="group" data-i18n-label="help.tools"></div>
+          <div id="colors" class="group" role="group" data-i18n-label="help.colors"></div>
+          <div id="widths" role="group" data-i18n-label="help.widths"></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-side">
+            <div class="group">
+              <button id="mode" data-i18n-tip="toolbar.mode"></button>
+            </div>
+            <div class="group">
+              <button id="undo" data-i18n-tip="toolbar.undo" data-icon="undo-2" data-icon-size="20"></button>
+              <button id="redo" data-i18n-tip="toolbar.redo" data-icon="redo-2" data-icon-size="20"></button>
+              <button id="clear" data-i18n-tip="toolbar.clear" data-icon="trash" data-icon-size="20"></button>
+            </div>
+            <div class="group">
+              <button id="fade-btn" data-i18n-tip="toolbar.fade" data-icon="timer" data-icon-size="20"></button>
+              <button id="board-btn" data-i18n-tip="toolbar.board" data-icon="presentation" data-icon-size="20"></button>
+            </div>
+          </div>
+          <div class="bar-side">
+            <div class="group">
+              <button id="shot-btn" data-i18n-tip="toolbar.shot" data-icon="camera" data-icon-size="20"></button>
+              <button id="copy-btn" data-i18n-tip="toolbar.copy" data-icon="copy" data-icon-size="20"></button>
+              <button id="save-btn" data-i18n-tip="toolbar.save" data-icon="save" data-icon-size="20"></button>
+              <button id="open-btn" data-i18n-tip="toolbar.open" data-icon="folder-open" data-icon-size="20"></button>
+            </div>
+            <div class="group">
+              <button id="help-toggle" data-i18n-tip="toolbar.help" data-icon="circle-question-mark" data-icon-size="20"></button>
+              <button id="settings-toggle" data-i18n-tip="toolbar.settings" aria-controls="settings" aria-expanded="false" data-icon="settings" data-icon-size="20"></button>
+              <button id="hide" data-i18n-tip="toolbar.hide" data-icon="x" data-icon-size="20"></button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="group">
-        <button id="shot-btn" data-i18n-title="toolbar.shot" data-icon="camera" data-icon-size="20"></button>
-        <button id="copy-btn" data-i18n-title="toolbar.copy" data-icon="copy" data-icon-size="20"></button>
-        <button id="save-btn" data-i18n-title="toolbar.save" data-icon="save" data-icon-size="20"></button>
-        <button id="open-btn" data-i18n-title="toolbar.open" data-icon="folder-open" data-icon-size="20"></button>
-      </div>
-      <div class="group">
-        <button id="undo" data-i18n-title="toolbar.undo" data-icon="undo-2" data-icon-size="20"></button>
-        <button id="redo" data-i18n-title="toolbar.redo" data-icon="redo-2" data-icon-size="20"></button>
-        <button id="clear" data-i18n-title="toolbar.clear" data-icon="trash" data-icon-size="20"></button>
-      </div>
-      <button id="mode" data-i18n-title="toolbar.mode"></button>
-      <button id="help-toggle" data-i18n-title="toolbar.help" data-icon="circle-question-mark" data-icon-size="20"></button>
-      <button id="settings-toggle" data-i18n-title="toolbar.settings" aria-controls="settings" aria-expanded="false" data-icon="settings" data-icon-size="20"></button>
-      <button id="hide" data-i18n-title="toolbar.hide" data-icon="x" data-icon-size="20"></button>
     </div>
-    <section id="settings" hidden>
+    <section id="settings" data-i18n-label="settings.title" hidden>
+      <!-- Разделы в порядке бренда (set-order): Общие, Горячие клавиши, Обновления,
+           Конфиденциальность, Дополнительно, О программе. Внешнего вида и аккаунта нет.
+           Переключатель — то, что действует сразу; подпись слева, переключатель справа. -->
+      <h3 data-i18n="settings.section.general"></h3>
       <div class="row">
-        <label for="lang" data-i18n="settings.language"></label>
-        <select id="lang"></select>
+        <label for="lang" data-i18n="settings.language.label"></label>
+        <span class="select"><select id="lang"></select><span class="select-icon" data-icon="chevron-down" data-icon-size="16"></span></span>
       </div>
+      <label class="row">
+        <span data-i18n="settings.autostart"></span>
+        <input type="checkbox" role="switch" class="switch" id="autostart">
+      </label>
+      <button id="tour-again" class="text" data-i18n="tour.start"></button>
+
       <details id="keys">
-        <summary><span data-i18n="settings.keys"></span><span class="chevron" data-icon="chevron-right" data-icon-size="16"></span></summary>
-        <p id="keys-note" class="error" hidden></p>
+        <summary><h3 data-i18n="settings.section.hotkeys"></h3><span class="chevron" data-icon="chevron-right" data-icon-size="16"></span></summary>
+        <p id="keys-note" class="error" role="status" hidden></p>
         <h4 class="keys-heading" data-i18n="keys.global"></h4>
         <div id="global-list"></div>
         <div id="modifier-list"></div>
         <div id="keys-list"></div>
         <button id="keys-reset" class="text" data-i18n="keys.reset"></button>
       </details>
-      <label class="row check">
-        <input type="checkbox" id="autostart">
-        <span data-i18n="settings.autostart"></span>
-      </label>
 
-      <h3 data-i18n="update.title"></h3>
+      <h3 data-i18n="settings.section.updates"></h3>
       <div class="row">
         <span id="update-status" role="status"></span>
         <button id="update-action" class="text" hidden></button>
       </div>
-      <progress id="update-progress" max="100" hidden></progress>
-      <label class="row check">
-        <input type="checkbox" id="auto-update">
-        <span data-i18n="update.auto"></span>
+      <div id="update-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+      <button id="update-notes-toggle" class="text" data-i18n="update.whats_new" aria-controls="update-notes" aria-expanded="false" hidden></button>
+      <p id="update-notes" class="hint notes" hidden></p>
+      <label class="row">
+        <span data-i18n="settings.updates.auto.label"></span>
+        <input type="checkbox" role="switch" class="switch" id="auto-update">
       </label>
-      <button id="tour-again" class="text" data-i18n="settings.tour"></button>
+      <div class="row">
+        <span id="update-channel-label" data-i18n="settings.updates.channel.label"></span>
+        <div id="update-channel" class="seg" role="group" aria-labelledby="update-channel-label"></div>
+      </div>
 
       <h3 data-i18n="settings.section.privacy"></h3>
-      <label class="row check">
-        <input type="checkbox" id="statistics">
-        <span data-i18n="settings.statistics.enabled.label"></span>
+      <label class="row">
+        <span class="row-text">
+          <span data-i18n="settings.statistics.enabled.label"></span>
+          <small class="hint" data-i18n="settings.statistics.hint"></small>
+        </span>
+        <input type="checkbox" role="switch" class="switch" id="statistics">
       </label>
-      <p class="hint" data-i18n="settings.statistics.hint"></p>
       <p class="hint" data-i18n="consent.updates"></p>
 
-      <h3 data-i18n="about.title"></h3>
-      <dl class="about">
-        <dt>Sketchover</dt><dd id="version"></dd>
-        <dt data-i18n="about.developer"></dt><dd>ProAnima Studio</dd>
-        <dt data-i18n="about.author"></dt><dd data-i18n="about.authorName"></dd>
-        <dt data-i18n="about.contact"></dt><dd class="selectable">info@proanima.net</dd>
-      </dl>
-      <button id="quit" class="text danger" data-i18n="settings.quit"></button>
+      <h3 data-i18n="settings.section.advanced"></h3>
+      <button id="reset-settings" class="text" data-i18n="settings.data.reset" aria-controls="reset-confirm" aria-expanded="false"></button>
+      <div id="reset-confirm" class="confirm" hidden>
+        <p data-i18n="settings.reset.confirm"></p>
+        <div class="confirm-actions">
+          <button id="reset-cancel" class="text" data-i18n="action.not_now"></button>
+          <button id="reset-apply" class="danger" data-i18n="settings.data.reset"></button>
+        </div>
+      </div>
+      <button id="quit" class="text" data-icon="log-out" data-icon-size="16"><span data-i18n="settings.quit"></span></button>
+
+      <h3 data-i18n="settings.section.about"></h3>
+      <div class="about">
+        <img src="brand/sketchover.png" alt="" width="56" height="56">
+        <div>
+          <div class="about-name">Sketchover <span class="about-by">by ProAnima</span></div>
+          <div id="version" class="about-version"></div>
+          <div id="copyright" class="hint"></div>
+        </div>
+      </div>
+      <div class="about-links">
+        <button id="about-site" class="text" data-i18n="about.site"></button>
+        <button id="about-changes" class="text" data-i18n="update.whats_new"></button>
+        <button id="about-feedback" class="text" data-i18n="feedback.title"></button>
+        <button id="about-copy" class="text" data-i18n="about.copy"></button>
+      </div>
     </section>
   </div>
   <aside id="help" hidden></aside>

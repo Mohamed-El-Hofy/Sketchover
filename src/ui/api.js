@@ -4,11 +4,16 @@ const { listen } = window.__TAURI__.event;
 
 export const api = {
   getSettings: () => invoke('get_settings'),
-  setLanguage: (lang, labels) => invoke('set_language', { lang, labels }),
+  setLanguage: (language, labels) => invoke('set_language', { language, labels }),
   setGlobalHotkey: (action, accelerator) => invoke('set_global_hotkey', { action, accelerator }),
   setAutostart: (enabled) => invoke('set_autostart', { enabled }),
   setAutoUpdate: (enabled) => invoke('set_auto_update', { enabled }),
+  setUpdateChannel: (channel) => invoke('set_update_channel', { channel }),
   setStatistics: (enabled) => invoke('set_statistics', { enabled }),
+  openLink: (kind, language) => invoke('open_link', { kind, language }),
+  sendFeedback: (message, email, image, language) => invoke('send_feedback', { message, email, image, language }),
+  copyDetails: (language) => invoke('copy_details', { language }),
+  resetSettings: () => invoke('reset_settings'),
   setKeys: (keys) => invoke('set_keys', { keys }),
   setTapKey: (key) => invoke('set_tap_key', { key }),
   setHoldKey: (key) => invoke('set_hold_key', { key }),

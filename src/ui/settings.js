@@ -1,99 +1,46 @@
-// Раскрываемая панель: язык, клавиши (keys-settings, globals-settings), автозапуск, обновления,
-// конфиденциальность, «О программе».
-import { LANGS, lang, setLang, isRtl, t, translatePage } from '../i18n/index.js';
+// Раскрываемая панель настроек в порядке разделов бренда (set-order): общие (язык, автозапуск,
+// обучение), горячие клавиши (keys-settings, globals-settings), обновления, конфиденциальность,
+// (updates.js), дополнительно, «О программе» (about.js). Изменения действуют сразу, без «Сохранить».
+import { LANGS, setLang, isRtl, t, translatePage } from '../i18n/index.js';
 import { api } from './api.js';
+import { initAbout, relabelAbout } from './about.js';
+import { showError } from './toast.js';
+import { initUpdates, checkOnce, relabelUpdates } from './updates.js';
+import { actionFor } from './shortcuts.js';
+import { comboFromEvent } from '../core/keymap.js';
+import { isMac } from './keys.js';
 
 const $ = (s) => document.querySelector(s);
 const panel = $('#settings');
 const toggle = $('#settings-toggle');
-const updateStatus = $('#update-status');
-const updateAction = $('#update-action');
-const updateProgress = $('#update-progress');
 
 let info = null; // ответ get_settings
 let onRelabel = () => {};
-let status = { key: '', params: {} }; // последний статус обновлений — чтобы перевести при смене языка
-let found = null; // найденное обновление
 
 /* ---------- язык ---------- */
 function applyLanguage() {
   translatePage();
   panel.dir = isRtl() ? 'rtl' : 'ltr';
-  $('#version').textContent = t('about.version', { version: info.version });
-  setStatus(status.key, status.params);
+  relabelAbout();
+  relabelUpdates();
   onRelabel();
-  api.setLanguage(info.lang, { show: t('tray.show'), quit: t('tray.quit') });
+  api.setLanguage(info.language, { show: t('tray.show'), quit: t('tray.quit') });
 }
 
 function buildLanguageList() {
   const select = $('#lang');
   const system = document.createElement('option');
-  system.value = '';
-  system.dataset.i18n = 'settings.system';
+  system.value = 'system';
+  system.dataset.i18n = 'settings.language.system';
   select.append(system);
-  for (const [code, { name }] of Object.entries(LANGS)) select.append(new Option(name, code));
-  select.value = info.lang ?? '';
+  for (const { code, name } of LANGS) select.append(new Option(name, code));
+  select.value = info.language;
   select.addEventListener('change', () => {
-    info.lang = select.value || null;
-    setLang(info.lang);
+    info.language = select.value;
+    setLang(info.language);
     applyLanguage();
   });
 }
-
-/* ---------- обновления ---------- */
-function setStatus(key, params = {}) {
-  status = { key, params };
-  updateStatus.textContent = key ? t(key, params) : '';
-}
-
-function setAction(key, handler) {
-  updateAction.hidden = !key;
-  if (!key) return;
-  updateAction.dataset.i18n = key;
-  updateAction.textContent = t(key);
-  updateAction.onclick = handler;
-}
-
-async function checkUpdate() {
-  setStatus('update.checking');
-  setAction(null);
-  try {
-    found = await api.checkUpdate();
-  } catch {
-    setStatus('update.failed');
-    setAction('update.check', checkUpdate);
-    return;
-  }
-  toggle.classList.toggle('has-update', Boolean(found));
-  if (found) {
-    setStatus('update.available', { version: found.version });
-    setAction('update.install', installUpdate);
-  } else {
-    setStatus('update.current');
-    setAction('update.check', checkUpdate);
-  }
-}
-
-async function installUpdate() {
-  setAction(null);
-  updateProgress.hidden = false;
-  updateProgress.removeAttribute('value');
-  try {
-    await api.installUpdate(); // при успехе приложение перезапустится
-  } catch {
-    updateProgress.hidden = true;
-    setStatus('update.failed');
-    setAction('update.check', checkUpdate);
-  }
-}
-
-api.on('update:progress', ({ received, total }) => {
-  if (!total) return;
-  const percent = Math.floor((received / total) * 100);
-  updateProgress.value = percent;
-  setStatus('update.downloading', { percent });
-});
-api.on('update:installing', () => setStatus('update.installing'));
 
 /* ---------- конфиденциальность ---------- */
 export function showStatistics(enabled) {
@@ -109,40 +56,66 @@ export function setStatistics(enabled) {
   api.setStatistics(enabled).catch(() => { info.statisticsEnabled = was; showStatistics(was); });
 }
 
+/* ---------- сброс ---------- */
+// Сначала вопрос — что вернётся и что останется (Settings бренда: сброс с подтверждением).
+function askReset(open) {
+  $('#reset-confirm').hidden = !open;
+  $('#reset-settings').hidden = open;
+  $('#reset-settings').setAttribute('aria-expanded', String(open));
+}
+
+function initReset() {
+  // Фокус — на безопасной кнопке (Dialog бренда).
+  $('#reset-settings').addEventListener('click', () => { askReset(true); $('#reset-cancel').focus(); });
+  $('#reset-cancel').addEventListener('click', () => { askReset(false); $('#reset-settings').focus(); });
+  // Данные и ответы человека остаются (Settings::reset); интерфейс перечитывает настройки заново.
+  $('#reset-apply').addEventListener('click', () => {
+    api.resetSettings().then(() => location.reload(), (e) => showError(String(e)));
+  });
+}
+
 /* ---------- панель ---------- */
 function setOpen(open) {
   panel.hidden = !open;
+  if (!open) askReset(false);
   // Памятка справа просвечивала бы сквозь настройки на небольших экранах.
   document.body.classList.toggle('settings-open', open);
   toggle.setAttribute('aria-expanded', String(open));
-  if (open && !status.key) checkUpdate();
+  if (open) checkOnce();
 }
 export const isSettingsOpen = () => !panel.hidden;
+/** Ctrl+, (Cmd+, на macOS) — открыть или свернуть настройки (set-shortcut). */
+export const toggleSettings = () => setOpen(panel.hidden);
 
 export function initSettings(appInfo, { relabel, tour }) {
   info = appInfo;
   onRelabel = relabel;
   $('#tour-again').addEventListener('click', () => { setOpen(false); tour(); });
-  setLang(info.lang);
+  setLang(info.language);
   buildLanguageList();
 
   $('#autostart').checked = info.autostart;
   $('#autostart').addEventListener('change', (e) => {
     api.setAutostart(e.target.checked).catch(() => { e.target.checked = !e.target.checked; });
   });
-  $('#auto-update').checked = info.autoUpdate;
-  $('#auto-update').addEventListener('change', (e) => api.setAutoUpdate(e.target.checked));
   showStatistics(info.statisticsEnabled);
   $('#statistics').addEventListener('change', (e) => setStatistics(e.target.checked));
+  initReset();
   $('#quit').addEventListener('click', () => api.quit());
+  initAbout(info);
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
-  // Клавиши внутри панели не должны переключать инструменты; Esc сворачивает панель.
+  // Клавиши внутри панели не должны переключать инструменты; Esc и клавиша настроек сворачивают панель.
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (e.key === 'Escape') { setOpen(false); toggle.focus(); }
+    const combo = comboFromEvent(e, isMac());
+    if (e.key === 'Escape' || (combo && actionFor(combo) === 'settings')) {
+      e.preventDefault();
+      setOpen(false);
+      toggle.focus();
+    }
   });
 
+  initUpdates(info);
   applyLanguage();
-  if (info.autoUpdate) checkUpdate();
 }

@@ -5,6 +5,7 @@ import { setMode } from './mode.js';
 import { undo, redo, deleteSelected, clearAll } from './actions.js';
 import { selectTool, applyStyle, toggleFade, toggleBoard } from './toolbar.js';
 import { toggleHelp } from './help.js';
+import { toggleSettings } from './settings.js';
 import { takeScreenshot } from './screenshot.js';
 import { copyImage, saveScene, openScene } from './export.js';
 import { actionFor } from './shortcuts.js';
@@ -17,6 +18,7 @@ const RUN = {
     if (state.sel != null) { state.sel = null; render(); } else if (state.board) toggleBoard(state.board); else setMode('pass');
   },
   help: toggleHelp,
+  settings: toggleSettings,
   shot: takeScreenshot,
   fade: toggleFade,
   undo,

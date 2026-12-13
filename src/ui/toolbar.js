@@ -10,7 +10,8 @@ import { undo, redo, clearAll } from './actions.js';
 import { icon, mountIcons } from '../brand/pa-icons.js';
 import { takeScreenshot } from './screenshot.js';
 import { copyImage, saveScene, openScene } from './export.js';
-import { keysText, labelOf, firstKeyText } from './shortcuts.js';
+import { keysList, labelOf, firstKeyText } from './shortcuts.js';
+import { setTip } from './tooltip.js';
 import { showToast, hideToast } from './toast.js';
 
 const FADE_KEY = 'sketchover.fade';
@@ -18,9 +19,10 @@ const TOOLBAR_ICON = 20; // в кнопке 32 px; те же 20 стоят в da
 
 const $ = (s) => document.querySelector(s);
 const dock = $('#dock');
+const bar = $('#toolbar');
 // Кнопки панели и их действия в реестре клавиш (shortcuts.js).
 const BUTTON_KEYS = {
-  undo: 'undo', redo: 'redo', clear: 'clear', mode: 'pass', 'help-toggle': 'help',
+  undo: 'undo', redo: 'redo', clear: 'clear', 'help-toggle': 'help', 'settings-toggle': 'settings',
   'shot-btn': 'shot', 'copy-btn': 'copy', 'save-btn': 'save', 'open-btn': 'open', 'fade-btn': 'fade',
 };
 let tools = [];
@@ -81,36 +83,43 @@ export function toggleBoard(kind) {
 // Кнопка доски по кругу: нет → белая → тёмная → нет.
 const cycleBoard = () => toggleBoard(state.board === null ? 'white' : state.board === 'white' ? 'black' : state.board);
 
+// Включённое видно и экранному диктору: aria-pressed у инструмента, цвета, толщины и режимов.
+function mark(button, on) {
+  button.classList.toggle('active', on);
+  button.setAttribute('aria-pressed', String(on));
+}
+
 function refreshToolbar() {
-  $('#fade-btn').classList.toggle('active', state.fade);
-  $('#board-btn').classList.toggle('active', state.board !== null);
+  mark($('#fade-btn'), state.fade);
+  mark($('#board-btn'), state.board !== null);
   $('#board-btn').dataset.board = state.board ?? '';
-  document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === state.tool));
-  document.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('active', b.dataset.color === state.color));
-  document.querySelectorAll('[data-width]').forEach((b) => b.classList.toggle('active', Number(b.dataset.width) === state.width));
+  document.querySelectorAll('[data-tool]').forEach((b) => mark(b, b.dataset.tool === state.tool));
+  document.querySelectorAll('[data-color]').forEach((b) => mark(b, b.dataset.color === state.color));
+  document.querySelectorAll('[data-width]').forEach((b) => mark(b, Number(b.dataset.width) === state.width));
 }
 
 // Подсказки с параметрами (клавиша, номер) — их нельзя задать статично в разметке.
 export function relabelToolbar() {
-  tools.forEach((tool) => { $(`[data-tool="${tool.id}"]`).title = `${t(tool.label)} (${keysText(`tool.${tool.id}`)})`; });
-  COLORS.forEach((c, i) => { $(`[data-color="${c}"]`).title = `${t('toolbar.color', { n: i + 1 })} (${keysText(`color.${i + 1}`)})`; });
-  WIDTHS.forEach((w, i) => { $(`[data-width="${w}"]`).title = `${t('toolbar.width', { n: w })} (${keysText(`width.${i + 1}`)})`; });
+  tools.forEach((tool) => setTip($(`[data-tool="${tool.id}"]`), t(tool.label), keysList(`tool.${tool.id}`)));
+  COLORS.forEach((c, i) => setTip($(`[data-color="${c}"]`), t('toolbar.color', { n: i + 1 }), keysList(`color.${i + 1}`)));
+  WIDTHS.forEach((w, i) => setTip($(`[data-width="${w}"]`), t('toolbar.width', { n: w }), keysList(`width.${i + 1}`)));
   // Кнопки с клавишами: подпись из словаря, клавиша — текущая.
-  for (const [id, action] of Object.entries(BUTTON_KEYS)) $(`#${id}`).title = `${labelOf(action)} (${keysText(action)})`;
-  $('#board-btn').title = `${t('toolbar.board')} (${keysText('board.white')} · ${keysText('board.black')})`;
+  for (const [id, action] of Object.entries(BUTTON_KEYS)) setTip($(`#${id}`), labelOf(action), keysList(action));
+  setTip($('#board-btn'), t('toolbar.board'), [...keysList('board.white'), ...keysList('board.black')]);
   relabelMode();
 }
 
 function buildGroups() {
-  for (const tool of tools) {
-    const b = button('', () => selectTool(tool.id));
+  tools.forEach((tool, i) => {
+    // Первая кнопка новой группы инструментов отодвинута — так панель читается кучками.
+    const b = button(i > 0 && tool.group !== tools[i - 1].group ? 'cluster' : '', () => selectTool(tool.id));
     b.append(icon(tool.icon, { size: TOOLBAR_ICON }));
     b.dataset.tool = tool.id;
     $('#tools').append(b);
-  }
+  });
   for (const c of COLORS) {
     const b = button('swatch', () => applyStyle({ color: c }));
-    b.style.background = c;
+    b.style.backgroundColor = c; // не shorthand: он сбросил бы background-clip из стилей
     b.dataset.color = c;
     $('#colors').append(b);
   }
@@ -124,24 +133,57 @@ function buildGroups() {
   }
 }
 
-// Перетаскивание панели (вместе с настройками) за «ручку».
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+// Панель стоит там, куда её перетащили (left, top — угол строки инструментов). В нижней половине
+// экрана она держится за нижний край, и настройки раскрываются вверх: под ней им не хватило бы места.
+function moveDock(left, top) {
+  const r = bar.getBoundingClientRect();
+  const x = clamp(left, 0, innerWidth - r.width);
+  const y = clamp(top, 0, innerHeight - r.height);
+  const low = y + r.height / 2 > innerHeight / 2;
+  const edge = low ? innerHeight - y - r.height : y;
+  dock.classList.add('moved');
+  dock.classList.toggle('low', low);
+  dock.style.left = `${x}px`;
+  dock.style.top = low ? 'auto' : `${edge}px`;
+  dock.style.bottom = low ? `${edge}px` : 'auto';
+  dock.style.setProperty('--dock-edge', `${edge}px`); // от него считается высота настроек
+}
+
+function resetDock() {
+  dock.classList.remove('moved', 'low');
+  for (const name of ['left', 'top', 'bottom', '--dock-edge']) dock.style.removeProperty(name);
+  syncPassThrough();
+}
+
+// Перетаскивание панели (вместе с настройками) за «ручку»; двойной клик возвращает её на место.
 function enableDrag() {
-  $('#grip').addEventListener('pointerdown', (e) => {
-    const r = dock.getBoundingClientRect();
+  const grip = $('#grip');
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const r = bar.getBoundingClientRect();
     const dx = e.clientX - r.left;
     const dy = e.clientY - r.top;
-    dock.style.transform = 'none';
-    const onMove = (ev) => {
-      dock.style.left = `${Math.max(0, Math.min(innerWidth - r.width, ev.clientX - dx))}px`;
-      dock.style.top = `${Math.max(0, Math.min(innerHeight - r.height, ev.clientY - dy))}px`;
-    };
-    const onUp = () => {
-      removeEventListener('pointermove', onMove);
-      removeEventListener('pointerup', onUp);
+    // Захват указателя: быстрый рывок мыши не «роняет» панель, когда курсор обгоняет ручку.
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('dragging');
+    const onMove = (ev) => moveDock(ev.clientX - dx, ev.clientY - dy);
+    grip.addEventListener('pointermove', onMove);
+    grip.addEventListener('lostpointercapture', () => {
+      grip.removeEventListener('pointermove', onMove);
+      grip.classList.remove('dragging');
       syncPassThrough();
-    };
-    addEventListener('pointermove', onMove);
-    addEventListener('pointerup', onUp);
+    }, { once: true });
+  });
+  grip.addEventListener('dblclick', resetDock);
+  // Другой монитор или разрешение: перетащенная панель остаётся на экране, а Rust узнаёт её новое место.
+  addEventListener('resize', () => {
+    if (dock.classList.contains('moved')) {
+      const r = bar.getBoundingClientRect();
+      moveDock(r.left, r.top);
+    }
+    syncPassThrough();
   });
 }
 
