@@ -2,23 +2,34 @@
 
 All notable changes to Sketchover. The release workflow takes the notes for each version from this file.
 
-## [Unreleased]
+## [0.6.0]
+
+Sketchover now looks and behaves like every ProAnima app: settings in the studio order, statistics only with your consent, feedback through ProAnima Hub, an update channel, and a toolbar, tour and dialogs rebuilt on the ProAnima Brand components.
 
 ### Added
 
 - **Settings in the ProAnima order.** General (language, start with the system, the tour), Keyboard shortcuts, Updates, Privacy, Advanced and About, in the same order and with the same names as in every ProAnima app. `Ctrl+,` (`⌘,` on macOS) opens and closes Settings; the key can be changed like any other.
 - **Update channel.** Settings, Updates, lets you choose Stable or Beta; About shows the channel when it is Beta. A found update has a What is new button with its release notes, and it is installed only when you press Update.
 - **Feedback.** About has a Feedback form: write what happened or what could be better, add a reply address if you want an answer and, if you tick it, the picture on the canvas. It goes to ProAnima Hub only when you press Send, with the version, system, language and screen name, and you get a reference number. If sending fails, your text stays in the form, ready to send again.
-- **Reset settings** under Advanced brings every setting back to its default. Your statistics answer, the install ID and the finished tour stay.
+- **Reset settings** under Advanced asks first, then brings every setting back to its default and clears the canvas. Your statistics answer, the install ID and the finished tour stay.
 - **About** shows the app icon, Sketchover by ProAnima, the version, the copyright line, the product website in your language, What is new (the release notes) and Copy details, which puts the version, the system and the language on the clipboard for a support message.
+- **Tooltips with keys.** Hover over a toolbar button and, after a short pause, a tooltip shows its name and its current key as key caps. The mode button names the keys that work right now: `Esc` while drawing, the global hotkey and the double tap in click-through.
+- **Double-click the grip** to put a moved toolbar back in its place.
 
 ### Changed
 
+- **A calmer, more consistent interface.** Buttons, switches, lists, key caps, messages and cards follow the ProAnima components: one hover and press response everywhere, a visible focus ring for the keyboard, and no motion when the system asks to reduce it. Messages at the bottom carry a coloured dot — green for done, orange for a warning, red for an error — and errors stay longer.
+- **A toolbar you can read at a glance.** The tools stand in small clusters — select, brush and highlighter, lines and shapes, text, laser and eraser — the colors form one compact palette, and the width is one segmented switch. The second row keeps the mode, undo, fading ink and the board on the left, and screenshots, files, Help, Settings and Hide on the right. The grip runs down the left edge. The accent marks only the chosen tool; things that are switched on get a quiet plate, and the mode button is a soft status badge that keeps its width when the mode changes.
+- **Settings never run off the screen.** The panel scrolls inside the screen height. Drag the toolbar to the lower half of the screen and Settings open upwards. Settings that act at once are switches, the update channel is a two-part switch, and the update progress shows as a thin brand bar.
+- **The tour stops at each part of the toolbar** — seven stops after the welcome — with dots that show where you are and a cross that skips it at any point. Its buttons use the shared ProAnima wording (Skip, Take the tour, Next, Back), and Settings → *Take the tour* shows it again.
+- The hide button now reads "Hide the canvas" in every language: on macOS there is no tray, only the menu bar.
+- **The statistics question and the feedback form are real dialogs**: the keyboard stays inside them and the rest of the interface waits. After you send feedback the form closes and the reference number appears in a message; if sending fails, the form says why (too many messages, the picture is too large, the address is not valid) and keeps your text.
+- **The cheat sheet** lists the action on the left and its keys on the right, and no longer overlaps the toolbar on a low screen.
+- Brand files updated to ProAnima Brand 2.13.9.
 - **Tray icon in the ProAnima style.** The tray shows the one-colour Sketchover mark instead of the colour app icon: light on a dark Windows taskbar and dark on a light one (it follows a theme change), a template image in the macOS menu bar that the system tints, and the light mark on Linux.
 - An empty button no longer shows next to the update status while a check is running.
 - The update setting now reads "Check for updates automatically" and is stored under the shared key `updates.auto`; your choice is kept. About no longer shows a personal name or an email address, and the installer names the publisher "ProAnima Studio".
 - **Languages follow the ProAnima set.** The language menu lists the same 11 languages in the same order as every ProAnima product, with Portuguese shown as Português (Brasil) and Chinese as 简体中文. The system language is picked by its full tag first (pt-PT and zh-TW find their language too), then English. A language you chose before is kept. Shared phrases such as the consent question now come word for word from ProAnima Brand, so a few German, Spanish, French, Portuguese, Chinese, Japanese and Korean update phrases read slightly differently.
-
 - **Statistics only with your consent.** Sketchover sends no usage statistics until you answer one question, asked once as the last step of the first start (and once on installs set up before, where the old default no longer counts as a yes): "Send statistics" or "Do not send", side by side. If you had turned statistics off before, that answer is kept. The switch moved from Updates to a new "Privacy" block in Settings, which also says what update checks send; it takes effect at once, and turning it off gives the install a new random ID.
 
 ## [0.5.1]

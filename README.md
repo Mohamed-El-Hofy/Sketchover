@@ -53,7 +53,9 @@ Get the installer for your system from the [latest release](https://github.com/P
 
 Sketchover opens the canvas right after install — press `` Alt+` `` (the key left of `1`) any time to bring it back. It then lives in the tray (the menu bar on macOS) and starts with your system, so it is always one hotkey away. Turn off “Start with the system” in Settings if you prefer; closing the canvas only hides it — quit from the tray or Settings.
 
-On the first launch a short tour highlights the toolbar step by step and explains each part with your current keys. Skip it any time; take it again from Settings → *Take the tour again*.
+On the first launch a short tour stops at each part of the toolbar — tools, color and width, drawing and click-through, undo, fading ink and the board, screenshots and files, hiding the canvas — and explains it with your current keys. Skip it any time; take it again from Settings → *Take the tour*.
+
+Hover over any toolbar button to see its name and key. Drag the toolbar by the grip on its left edge to move it out of the way; double-click the grip to put it back.
 
 **First launch.** The installers are not yet signed with a paid developer certificate:
 - Windows may show “Windows protected your PC” → More info → Run anyway.
@@ -78,16 +80,16 @@ On the first launch a short tour highlights the toolbar step by step and explain
 | Save / open (PNG with the editable canvas inside) | `Ctrl+S` / `Ctrl+O` |
 | Delete selected / clear all | `Delete` / `Shift+Delete` (`Ctrl+Z` brings it back) |
 | Edit a text block | double-click it with any tool |
+| Cheat sheet | `F1` |
+| Settings | `Ctrl+,` (`⌘,` on macOS) or ⚙ on the toolbar |
 
 These are the defaults; every one of them can be changed in Settings (⚙) → **Keyboard shortcuts**, and Sketchover remembers your choice:
 
 - **Global hotkeys** work in any app: *Show the canvas / switch mode* (`` Alt+` ``), plus two optional ones without a key by default — *Drawing ⇄ click-through* and *Show / hide the canvas*. They need a modifier and at most three keys. If another program already holds a combination, Sketchover keeps it, marks it in orange and keeps working.
 - **Hold and double tap**: the key you hold to use the windows below, and the key you double-tap to switch click-through — `Alt`, `Ctrl`, `Shift`, `⌘` (macOS) or off. On macOS the double tap is `⌘` by default, because double `⌥` already opens other apps (Claude's quick entry, for one).
-- **Canvas keys**: click a key and press the new one (`Esc` cancels). A key already in use moves to the new action, and Sketchover tells you where it was taken from; a combination used by a global hotkey cannot be given to a canvas key. ↺ brings one key back, ✕ removes an optional global hotkey, *Reset all keys* brings everything back. *Reset settings* under Advanced brings every setting back to its default, except your statistics answer.
+- **Canvas keys**: click a key and press the new one (`Esc` cancels). A key already in use moves to the new action, and Sketchover tells you where it was taken from; a combination used by a global hotkey cannot be given to a canvas key. ↺ brings one key back, ✕ removes an optional global hotkey, *Reset all keys* brings everything back. *Reset settings* under Advanced asks first, then brings every setting back to its default, except your statistics answer, and clears the canvas.
 
 Keys follow the physical key, so they work on any keyboard layout; on macOS, `Ctrl` in the table means `⌘`.
-| Cheat sheet | `F1` |
-| Settings | `Ctrl+,` (`⌘,` on macOS) or ⚙ on the toolbar |
 
 Viewers see your drawing when you share the **entire screen**, not a single window.
 
