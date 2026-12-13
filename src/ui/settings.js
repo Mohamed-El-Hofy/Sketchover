@@ -4,7 +4,7 @@
 import { LANGS, setLang, isRtl, t, translatePage } from '../i18n/index.js';
 import { api } from './api.js';
 import { initAbout, relabelAbout } from './about.js';
-import { showToast } from './toast.js';
+import { showError } from './toast.js';
 import { initUpdates, checkOnce, relabelUpdates } from './updates.js';
 import { actionFor } from './shortcuts.js';
 import { comboFromEvent } from '../core/keymap.js';
@@ -56,9 +56,28 @@ export function setStatistics(enabled) {
   api.setStatistics(enabled).catch(() => { info.statisticsEnabled = was; showStatistics(was); });
 }
 
+/* ---------- сброс ---------- */
+// Сначала вопрос — что вернётся и что останется (Settings бренда: сброс с подтверждением).
+function askReset(open) {
+  $('#reset-confirm').hidden = !open;
+  $('#reset-settings').hidden = open;
+  $('#reset-settings').setAttribute('aria-expanded', String(open));
+}
+
+function initReset() {
+  // Фокус — на безопасной кнопке (Dialog бренда).
+  $('#reset-settings').addEventListener('click', () => { askReset(true); $('#reset-cancel').focus(); });
+  $('#reset-cancel').addEventListener('click', () => { askReset(false); $('#reset-settings').focus(); });
+  // Данные и ответы человека остаются (Settings::reset); интерфейс перечитывает настройки заново.
+  $('#reset-apply').addEventListener('click', () => {
+    api.resetSettings().then(() => location.reload(), (e) => showError(String(e)));
+  });
+}
+
 /* ---------- панель ---------- */
 function setOpen(open) {
   panel.hidden = !open;
+  if (!open) askReset(false);
   // Памятка справа просвечивала бы сквозь настройки на небольших экранах.
   document.body.classList.toggle('settings-open', open);
   toggle.setAttribute('aria-expanded', String(open));
@@ -81,10 +100,7 @@ export function initSettings(appInfo, { relabel, tour }) {
   });
   showStatistics(info.statisticsEnabled);
   $('#statistics').addEventListener('change', (e) => setStatistics(e.target.checked));
-  // Данные и ответы человека остаются (Settings::reset); интерфейс перечитывает настройки заново.
-  $('#reset-settings').addEventListener('click', () => {
-    api.resetSettings().then(() => location.reload(), (e) => showToast(String(e)));
-  });
+  initReset();
   $('#quit').addEventListener('click', () => api.quit());
   initAbout(info);
 

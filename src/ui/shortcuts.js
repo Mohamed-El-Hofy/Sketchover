@@ -63,7 +63,10 @@ export const actionFor = (combo) => byCombo.get(combo);
 export const combosOf = (id) => bindings[id] ?? [];
 export const isDefault = (id) => combosOf(id).join(',') === (defaults[id] ?? []).join(',');
 
-/** Клавиши действия для подсказок: «Ctrl + Y / Ctrl + Shift + Z», «—», если нет. */
+/** Клавиши действия списком — каждая своей плашкой в подсказке кнопки. */
+export const keysList = (id) => combosOf(id).map(formatCombo);
+
+/** Клавиши действия одной строкой: «Ctrl + Y / Ctrl + Shift + Z», «—», если нет. */
 export const keysText = (id) => combosOf(id).map(formatCombo).join(' / ') || '—';
 
 // Для памятки и обучения — первая клавиша действия: вторые («Ctrl + Shift + Z» для повтора) не помещаются.

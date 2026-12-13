@@ -7,7 +7,7 @@ import { t } from '../i18n/index.js';
 import { api } from './api.js';
 import { finishEdit } from './editor.js';
 import { setMode } from './mode.js';
-import { showToast, hideToast } from './toast.js';
+import { showToast, showError, hideToast } from './toast.js';
 import { token } from './theme.js';
 
 const layer = document.querySelector('#shot');
@@ -40,7 +40,7 @@ export async function takeScreenshot() {
     if (region) await place(frame, region);
   } catch (e) {
     console.error(e);
-    showToast(t('shot.failed'));
+    showError(t('shot.failed'));
   } finally {
     // Кадр 4K — десятки мегабайт: освобождаем и при ошибке.
     frame?.close();

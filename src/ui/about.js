@@ -3,7 +3,7 @@
 // Адреса знает Rust-сторона.
 import { lang, t } from '../i18n/index.js';
 import { api } from './api.js';
-import { showToast } from './toast.js';
+import { showToast, showError } from './toast.js';
 import { openFeedback } from './feedback.js';
 
 const $ = (s) => document.querySelector(s);
@@ -21,11 +21,11 @@ export function relabelAbout() {
 export function initAbout(appInfo) {
   info = appInfo;
   $('#copyright').textContent = info.copyright;
-  $('#about-site').addEventListener('click', () => api.openLink('site', lang()).catch((e) => showToast(String(e))));
-  $('#about-changes').addEventListener('click', () => api.openLink('changes', lang()).catch((e) => showToast(String(e))));
+  $('#about-site').addEventListener('click', () => api.openLink('site', lang()).catch((e) => showError(String(e))));
+  $('#about-changes').addEventListener('click', () => api.openLink('changes', lang()).catch((e) => showError(String(e))));
   $('#about-feedback').addEventListener('click', openFeedback);
   $('#about-copy').addEventListener('click', () => {
-    api.copyDetails(lang()).then(() => showToast(t('about.copied')), (e) => showToast(String(e)));
+    api.copyDetails(lang()).then(() => showToast(t('about.copied'), { tone: 'success' }), (e) => showError(String(e)));
   });
   relabelAbout();
 }

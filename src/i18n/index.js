@@ -60,8 +60,13 @@ export function t(key, params = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''));
 }
 
-// Статичные подписи в разметке: data-i18n — текст, data-i18n-title — подсказка.
+// Статичные подписи в разметке: data-i18n — текст, data-i18n-tip — подсказка (она же имя
+// кнопки-иконки), data-i18n-label — имя группы для экранного диктора.
 export function translatePage(root = document) {
   root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  root.querySelectorAll('[data-i18n-tip]').forEach((el) => {
+    el.dataset.tip = t(el.dataset.i18nTip);
+    el.setAttribute('aria-label', el.dataset.tip);
+  });
+  root.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
 }

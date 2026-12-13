@@ -1,14 +1,23 @@
-// Обратная связь (ProAnima Brand, fb-*): карточка с текстом, необязательным адресом для ответа и
+// Обратная связь (ProAnima Brand, fb-*): окно с текстом, необязательным адресом для ответа и
 // галочкой «приложить картинку холста». Уходит в ProAnima Hub только по «Отправить», без связи
 // с согласием на статистику. Закрыл или не отправилось — черновик остаётся до следующего раза.
 import { lang, t, isRtl } from '../i18n/index.js';
 import { api } from './api.js';
 import { hasDrawing, drawingPngBase64 } from './export.js';
+import { showToast } from './toast.js';
+import { icon } from '../brand/pa-icons.js';
 
 const PRODUCT_CONTACT = 'info@proanima.net'; // name.contact бренда — запасной путь (fb-result)
 const MAX_MESSAGE = 20000;
+const SENT_TOAST_MS = 8000; // номер обращения нужно успеть прочитать
+// Коды ошибок Rust-стороны и хаба, для которых у бренда есть свой текст; остальное — «не удалось».
+const ERRORS = {
+  'feedback.rate_limited': 'feedback.rate_limited',
+  'feedback.file_too_large': 'feedback.too_large',
+  'feedback.email_invalid': 'feedback.email_invalid',
+};
 
-let root = null;
+let dialog = null;
 let draft = { message: '', email: '', image: false };
 let sending = false;
 
@@ -20,15 +29,17 @@ function el(tag, className, text) {
 }
 
 function field(labelKey, control) {
-  const label = el('label', 'feedback-field');
-  label.append(el('span', null, t(labelKey)), control);
+  const label = el('label', 'form-field');
+  label.append(el('span', 'label', t(labelKey)), control);
   return label;
 }
 
-// Клавиши холста молчат, пока форма открыта; ввод в поля работает как обычно. Esc — закрыть.
+// Клавиши холста молчат, пока форма открыта; ввод в поля работает как обычно.
+// Пока письмо уходит, Esc гасим ещё на нажатии: отменять событие cancel WebView даёт не каждый
+// раз (повторный Esc без клика закрывает окно всё равно), а ошибку отправки надо показать в окне.
 function onKey(e) {
   e.stopImmediatePropagation();
-  if (e.key === 'Escape' && !sending) closeFeedback();
+  if (e.key === 'Escape' && sending) e.preventDefault();
 }
 
 function button(key, className, onClick) {
@@ -37,28 +48,16 @@ function button(key, className, onClick) {
   return b;
 }
 
-function showSent(card, id) {
-  draft = { message: '', email: '', image: false };
-  const status = el('p', null, t('feedback.sent', { id }));
-  status.setAttribute('role', 'status');
-  const actions = el('div', 'tour-actions');
-  actions.append(el('span', 'tour-gap'), button('feedback.close', 'primary', closeFeedback));
-  card.replaceChildren(el('h3', null, t('feedback.title')), status, actions);
-  actions.querySelector('button').focus();
-}
-
 export function openFeedback() {
-  if (root) return;
-  const card = el('div', 'tour-card feedback-card');
-  card.dir = isRtl() ? 'rtl' : 'ltr';
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-modal', 'true');
+  if (dialog) return;
+  dialog = el('dialog', 'dialog feedback');
+  dialog.dir = isRtl() ? 'rtl' : 'ltr';
   const title = el('h3', null, t('feedback.title'));
   title.id = 'feedback-title';
-  card.setAttribute('aria-labelledby', title.id);
+  dialog.setAttribute('aria-labelledby', title.id);
 
   const message = el('textarea');
-  message.rows = 6;
+  message.rows = 5;
   message.maxLength = MAX_MESSAGE;
   message.value = draft.message;
   const email = el('input');
@@ -67,22 +66,29 @@ export function openFeedback() {
   email.autocomplete = 'email';
   email.value = draft.email;
   // Картинку холста предлагаем, только если на нём что-то есть. Галочка по умолчанию снята.
-  const image = el('input');
+  const image = el('input', 'check');
   image.type = 'checkbox';
   image.checked = draft.image;
-  const imageRow = el('label', 'feedback-check');
+  const imageRow = el('label', 'check-row');
   imageRow.append(image, el('span', null, t('feedback.screenshot')));
   imageRow.hidden = !hasDrawing();
 
-  const status = el('p', 'feedback-status');
-  status.setAttribute('role', 'status');
+  const status = el('p', 'error');
+  status.setAttribute('role', 'alert');
+  // Пока письмо уходит, на кнопке крутится знак ожидания; ширина кнопки не меняется.
   const send = button('feedback.send', 'primary', () => submit());
-  const actions = el('div', 'tour-actions');
-  actions.append(el('span', 'tour-gap'), button('action.not_now', 'text', closeFeedback), send);
+  send.append(icon('loader-circle', { size: 16, className: 'pa-ui-icon spin' }));
+  const actions = el('div', 'card-actions');
+  const later = button('action.not_now', 'text', closeFeedback);
+  actions.append(later, send);
 
   const keep = () => { draft = { message: message.value, email: email.value, image: image.checked }; };
   for (const input of [message, email, image]) input.addEventListener('input', keep);
-  const ready = () => { send.disabled = sending || !message.value.trim(); };
+  const ready = () => {
+    send.disabled = sending || !message.value.trim();
+    send.classList.toggle('busy', sending);
+    later.disabled = sending;
+  };
   message.addEventListener('input', ready);
   ready();
 
@@ -96,38 +102,46 @@ export function openFeedback() {
       const picture = image.checked && !imageRow.hidden ? await drawingPngBase64() : null;
       const id = await api.sendFeedback(message.value, email.value, picture, lang());
       sending = false;
-      showSent(card, id);
+      draft = { message: '', email: '', image: false };
+      closeFeedback();
+      showToast(t('feedback.sent', { id }), { tone: 'success', duration: SENT_TOAST_MS });
     } catch (code) {
       sending = false;
       ready();
-      if (code === 'feedback.email_invalid') email.setAttribute('aria-invalid', 'true');
+      if (code === 'feedback.email_invalid') {
+        email.setAttribute('aria-invalid', 'true');
+        email.focus();
+      }
       // Текст остаётся в форме, кнопка — та же «Отправить»; запасной путь — почта студии.
-      status.textContent = `${t('feedback.failed')} ${t('feedback.contact', { email: PRODUCT_CONTACT })}`;
+      status.textContent = ERRORS[code]
+        ? t(ERRORS[code])
+        : `${t('feedback.failed')} ${t('feedback.fallback', { email: PRODUCT_CONTACT })}`;
     }
   }
 
-  card.append(
+  dialog.append(
     title,
     field('feedback.message', message),
     field('feedback.email', email),
     imageRow,
-    el('p', 'consent-note', t('feedback.meta')),
+    el('p', 'note', t('feedback.meta')),
     status,
     actions,
   );
-  root = el('div');
-  root.id = 'feedback';
-  root.append(card);
-  document.body.append(root);
+  // Esc и закрытие системой: пока письмо уходит, окно остаётся.
+  dialog.addEventListener('cancel', (e) => { if (sending) e.preventDefault(); });
+  dialog.addEventListener('close', closeFeedback);
+  document.body.append(dialog);
   addEventListener('keydown', onKey, true);
-  card.classList.add('show');
+  dialog.showModal();
   message.focus();
 }
 
-/** Убрать форму; черновик остаётся до следующего открытия. */
+/** Убрать форму; черновик остаётся до следующего открытия. Пока письмо уходит, форма остаётся:
+ * иначе номер обращения или ошибка пришли бы в уже закрытое окно (dlg-error). */
 export function closeFeedback() {
-  if (!root) return;
+  if (!dialog || sending) return;
   removeEventListener('keydown', onKey, true);
-  root.remove();
-  root = null;
+  dialog.remove();
+  dialog = null;
 }

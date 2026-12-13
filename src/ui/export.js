@@ -11,7 +11,7 @@ import { api } from './api.js';
 import { render } from './canvas.js';
 import { finishEdit } from './editor.js';
 import { drawShape } from './shapes-draw.js';
-import { showToast } from './toast.js';
+import { showToast, showError } from './toast.js';
 
 // Поля вокруг рисунка: толщина линий, наконечники стрелок, тени скриншотов.
 const MARGIN = 24;
@@ -99,10 +99,10 @@ export async function copyImage() {
     // и по-разному ведёт себя в WebView разных систем.
     const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
     await api.copyImage(new Uint8Array(data.buffer), canvas.width, canvas.height);
-    showToast(t('file.copied'));
+    showToast(t('file.copied'), { tone: 'success' });
   } catch (e) {
     console.error(e);
-    showToast(t('file.copyFailed'));
+    showError(t('file.copyFailed'));
   }
 }
 
@@ -121,10 +121,10 @@ export async function saveScene() {
     }
     const png = withTextChunk(await toPngBytes(canvas), SCENE_KEY, packScene(state.shapes, images));
     const name = await api.savePng(png, defaultFileName());
-    if (name) showToast(t('file.saved', { name }));
+    if (name) showToast(t('file.saved', { name }), { tone: 'success' });
   } catch (e) {
     console.error(e);
-    showToast(t('file.failed'));
+    showError(t('file.failed'));
   }
 }
 
@@ -156,7 +156,7 @@ export async function openScene() {
     const json = readTextChunk(bytes, SCENE_KEY);
     const scene = json && unpackScene(json);
     if (!scene) {
-      showToast(t('file.notScene'));
+      showError(t('file.notScene'));
       return;
     }
     state.shapes = await loadImages(scene.shapes, scene.images);
@@ -167,6 +167,6 @@ export async function openScene() {
     showToast(t('file.opened'));
   } catch (e) {
     console.error(e);
-    showToast(t('file.failed'));
+    showError(t('file.failed'));
   }
 }

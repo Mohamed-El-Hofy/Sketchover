@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { formatKeys, formatModifierKey, modifierKeys, isMac } from './keys.js';
 import { dropWhere, labelOf } from './shortcuts.js';
 import { el, recordButton, rowButton, showNote } from './key-recorder.js';
+import { icon } from '../brand/pa-icons.js';
 
 const GLOBALS = [['show', 'keys.globalShow'], ['mode', 'keys.globalMode'], ['hide', 'keys.globalHide']];
 const DEFAULT_SHOW = 'Alt+Backquote';
@@ -53,7 +54,8 @@ function globalRow(action, label) {
   // Сочетание держит другая программа — оно сохранено, но не работает.
   if (accelerator && !ok) {
     button.classList.add('warn');
-    button.title = t('settings.hotkey.taken');
+    button.dataset.tip = t('settings.hotkey.taken');
+    button.setAttribute('aria-description', t('settings.hotkey.taken'));
   }
   r.append(button);
   return r;
@@ -66,7 +68,11 @@ function modifierRow(label, value, onPick) {
   for (const key of modifierKeys()) select.append(new Option(formatModifierKey(key), key));
   select.value = value;
   select.addEventListener('change', () => onPick(select.value).catch(() => { select.value = value; }));
-  r.append(el('span', 'key-label', t(label)), select);
+  select.setAttribute('aria-label', t(label));
+  // Список в облике бренда: своя стрелка из набора иконок вместо системной.
+  const box = el('span', 'select');
+  box.append(select, icon('chevron-down', { size: 16, className: 'pa-ui-icon select-icon' }));
+  r.append(el('span', 'key-label', t(label)), box);
   return r;
 }
 
